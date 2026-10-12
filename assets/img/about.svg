@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 440" role="img" aria-label="A calendar with some days marked as absences">
+  <rect width="600" height="440" fill="#14325f"/>
+  <rect x="50" y="45" width="500" height="350" rx="6" fill="none" stroke="#d8e8ff" stroke-width="3"/>
+  <path d="M50 105h500" stroke="#d8e8ff" stroke-width="3"/>
+  <rect x="80" y="65" width="150" height="14" rx="7" fill="#d8e8ff"/>
+  <g fill="none" stroke="#d8e8ff" stroke-width="2" opacity=".55">
+    <path d="M50 165h500M50 225h500M50 285h500M50 345h500"/>
+    <path d="M150 105v290M250 105v290M350 105v290M450 105v290"/>
+  </g>
+  <g fill="none" stroke="#d8e8ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="200" cy="195" r="20"/>
+    <circle cx="400" cy="255" r="20"/>
+    <circle cx="100" cy="315" r="20"/>
+    <path d="M385 195l10 10 22-24"/>
+    <path d="M285 315l10 10 22-24"/>
+    <path d="M490 255l30 0"/>
+  </g>
+</svg>
