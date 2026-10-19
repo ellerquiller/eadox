@@ -50,7 +50,7 @@ $username = ($user_data) ? $user_data['nome'] : "Utilizador";
 
         <nav id="site-menu" class="nav-links" aria-label="Main">
             <ul>
-                <li><a href="dashboard.php">Home</a></li>
+                <li><a href="dashboard.php#home">Home</a></li>
                 <li><a href="dashboard.php#about">About</a></li>
                 <li><a href="dashboard.php#plans">Plans</a></li>
                 <li><a href="dashboard.php#contact">Contact</a></li>
