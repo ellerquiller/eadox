@@ -29,7 +29,8 @@ $plans = [
     ],
 ];
 
-$accountUrl = isset($_SESSION['user_id']) ? 'dashboard.php' : 'login.php';
+// Se o utilizador estiver logado, redireciona para o perfil/dashboard; senão, vai para o login
+$accountUrl = isset($_SESSION['user_id']) ? 'perfil.php' : 'login.php';
 $pageTitle  = 'EADOX | All your absences in one place';
 
 /* ---------- Formulário de contacto ---------- */
@@ -54,9 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old['plan']    = $field('plan');
     $old['message'] = trim($field('message'));
 
-    // Campo "armadilha" para bots: humanos não o veem
+    // Campo "armadilha" para bots: redireciona de forma neutra sem avançar
     if (!empty($_POST['website'])) {
-        header('Location: login.php');
+        header('Location: index.php');
         exit;
     }
 

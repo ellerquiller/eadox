@@ -31,11 +31,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // SÓ REDIRECIONA SE $ok FOR TRUE
             if ($ok) {
+                session_regenerate_id(true);
+            
                 $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_email'] = $user['email'];
-
-                header("Location: dashboard.php");
-                exit; // Crucial para parar a execução e efetuar o redirecionamento
+                $_SESSION['user'] = $user['email'];
+            
+                header("Location: perfil.php");
+                exit;
+                
             } else {
                 $login_error = 'Invalid email or password.';
             }
