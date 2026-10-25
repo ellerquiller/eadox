@@ -1,0 +1,156 @@
+<?php
+// Português (Portugal)
+return [
+    // Navegação
+    'nav.main'        => 'Principal',
+    'nav.home'        => 'Início',
+    'nav.about'       => 'Sobre nós',
+    'nav.plans'       => 'Planos',
+    'nav.contact'     => 'Contactos',
+    'nav.login'       => 'Entrar',
+    'nav.profile'     => 'Perfil',
+    'nav.go_login'    => 'Iniciar sessão',
+    'nav.go_profile'  => 'Ir para o seu perfil',
+    'nav.language'    => 'Idioma',
+    'nav.menu_open'   => 'Abrir menu',
+    'nav.menu_close'  => 'Fechar menu',
+    'drawer.plans'    => 'Os nossos planos atuais',
+    'drawer.register' => 'Criar conta',
+    'drawer.logout'   => 'Terminar sessão',
+
+    // Hero
+    'hero.lead'   => 'Todas as suas faltas organizadas num só lugar.',
+    'hero.list'   => ['Acesso fácil', 'Controlo fácil', 'Procura fácil'],
+    'hero.scroll' => 'Deslize para ver mais',
+
+    // Sobre nós
+    'about.title' => 'Sobre nós',
+    'about.p1'    => 'A EADOX mantém as faltas escolares num só lugar.',
+    'about.p2'    => 'Os professores registam uma falta em poucos cliques, os alunos veem-na de imediato e enviam uma justificação, e os funcionários aprovam ou rejeitam sem andar atrás de papéis.',
+    'about.p3'    => 'Cada falta tem um estado claro: pendente, justificada ou rejeitada. Ninguém precisa de perguntar em que ponto estão as coisas.',
+
+    // Planos (landing)
+    'plans.title' => 'Planos',
+    'plans.more'  => 'Saber mais',
+    'plan.classroom.name'     => 'Sala de aula',
+    'plan.classroom.for'      => 'Um professor, uma ou mais turmas.',
+    'plan.classroom.features' => ['Registo de faltas por disciplina', 'Alunos enviam justificações', 'Resumo por turma'],
+    'plan.classroom.long'     => 'O plano Sala de aula foi pensado para professores que querem simplificar o trabalho diário e gastar menos tempo em tarefas administrativas. Com esta solução, pode gerir uma ou várias turmas numa só plataforma, registar as faltas dos alunos em cada disciplina e permitir que os alunos enviem justificações diretamente pelo sistema. Terá também acesso a resumos claros de cada turma, o que facilita acompanhar a assiduidade e identificar os alunos que precisam de atenção. Este plano é uma forma simples e prática de organizar as suas turmas, reduzir a papelada e manter todos os registos de assiduidade atualizados, para ter mais tempo para o que realmente importa: ensinar.',
+    'plan.school.name'        => 'Escola',
+    'plan.school.for'         => 'Uma escola inteira, dos alunos aos funcionários.',
+    'plan.school.features'    => ['Tudo o que está em Sala de aula', 'Todas as turmas, professores e alunos', 'Notificações a cada alteração', 'Relatórios por período'],
+    'plan.school.long'        => 'Para as escolas que procuram uma solução mais completa, o plano Escola reúne tudo numa plataforma centralizada. Liga alunos, professores e funcionários, e permite que todos acedam, num só lugar, à informação que lhes diz respeito. Com notificações automáticas sobre alterações importantes, todos se mantêm informados e atualizados, enquanto os relatórios por período dão uma visão clara da assiduidade e ajudam a escola a acompanhar o progresso ao longo do ano letivo. Ao escolher este plano, a sua escola melhora a comunicação, reduz a carga administrativa e gere o dia a dia com mais eficiência. Não é só uma forma de gerir faltas; é um passo para uma escola mais ligada, organizada e moderna.',
+    'alt.about'          => 'Uma sala de aula vazia com cadeiras azuis e mesas de madeira',
+    'alt.plan_classroom' => 'Uma sala de aula luminosa com filas de mesas',
+    'alt.plan_school'    => 'Um edifício escolar com fachada de tijolo e vidro',
+
+    // Página de planos
+    'plans_page.title'    => 'Os nossos planos atuais',
+    'plans_page.contact'  => 'Entrar em contacto',
+    'compare.title'       => 'O que está incluído nos nossos planos',
+    'compare.feature'     => 'Funcionalidade',
+    'compare.rows'        => [
+        ['Utilizadores',          'Professores individuais', 'Escola inteira'],
+        ['Gestão de turmas',      'Turmas do professor',     'Todas as turmas da escola'],
+        ['Registo de faltas',     'Por disciplina',          'Em toda a escola'],
+        ['Justificação de faltas','Envio pelos alunos',      'Gestão centralizada'],
+        ['Relatórios',            'Por turma',               'Por período e de toda a escola'],
+        ['Notificações',          'Básicas ou opcionais',    'A cada alteração relevante'],
+        ['Principal vantagem',    'Poupa tempo aos professores', 'Liga toda a escola'],
+    ],
+
+    // Contacto
+    'contact.title'       => 'Contacte-nos',
+    'contact.intro'       => 'Fale-nos da sua escola e responderemos por email.',
+    'contact.name'        => 'Nome',
+    'contact.name_ph'     => 'João Silva',
+    'contact.email'       => 'Email',
+    'contact.email_ph'    => 'exemplo@edu.co',
+    'contact.plan'        => 'Plano',
+    'contact.plan_none'   => 'Ainda não sei',
+    'contact.message'     => 'Deixe uma mensagem',
+    'contact.send'        => 'Enviar mensagem',
+    'contact.sent'        => 'Mensagem enviada. Responderemos ao seu email em breve.',
+    'contact.err_name'    => 'Indique o seu nome.',
+    'contact.err_email'   => 'Indique um email válido, como nome@escola.pt.',
+    'contact.err_message' => 'Escreva pelo menos 10 caracteres.',
+    'contact.err_send'    => 'Não foi possível enviar a mensagem. Tente mais tarde ou escreva-nos diretamente.',
+
+    // Erros comuns
+    'err.session' => 'A sua sessão expirou. Recarregue a página e tente de novo.',
+    'err.generic' => 'Algo correu mal. Tente de novo dentro de momentos.',
+
+    // Registo
+    'register.title'      => 'Criar conta',
+    'register.name'       => 'Nome',
+    'register.name_ph'    => 'João Silva',
+    'register.email'      => 'Email',
+    'register.email_ph'   => 'exemplo@edu.co',
+    'register.password'   => 'Crie uma palavra-passe',
+    'register.confirm'    => 'Repita a palavra-passe',
+    'register.password_ph'=> 'Mínimo de 8 caracteres',
+    'register.submit'     => 'Criar conta',
+    'register.have'       => 'Já tem conta?',
+    'register.signin'     => 'Inicie sessão!',
+    'register.err_name'     => 'Indique o seu nome.',
+    'register.err_email'    => 'Indique um email válido, como nome@escola.pt.',
+    'register.err_password' => 'Use pelo menos %d caracteres.',
+    'register.err_match'    => 'As palavras-passe não coincidem.',
+    'register.err_exists'   => 'Este email já está registado. Tente iniciar sessão.',
+
+    // Login
+    'login.title'      => 'Bem-vindo de volta!',
+    'login.email'      => 'Email',
+    'login.email_ph'   => 'exemplo@edu.co',
+    'login.password'   => 'Palavra-passe',
+    'login.forgot'     => 'Esqueceu-se da palavra-passe?',
+    'login.submit'     => 'Iniciar sessão',
+    'login.no_account' => 'Ainda não tem conta?',
+    'login.create'     => 'Crie uma!',
+    'login.err_fill'     => 'Preencha o email e a palavra-passe.',
+    'login.err_invalid'  => 'Email ou palavra-passe inválidos.',
+    'login.err_inactive' => 'Esta conta não está ativa. Contacte a sua escola.',
+    'login.notice_registered' => 'Conta criada. Inicie sessão para continuar.',
+    'login.notice_reset'      => 'Palavra-passe alterada. Inicie sessão com a nova palavra-passe.',
+
+    // Recuperar palavra-passe
+    'forgot.title'       => 'Esqueceu-se da palavra-passe?',
+    'forgot.intro'       => 'Indique o seu email e enviamos-lhe um link para escolher uma nova.',
+    'forgot.submit'      => 'Enviar link',
+    'forgot.sent'        => 'Se esse email estiver registado, o link de recuperação já foi enviado. Funciona durante 1 hora.',
+    'forgot.dev'         => 'O email não está configurado neste computador. Use este link para continuar:',
+    'forgot.err_email'   => 'Indique um email válido, como nome@escola.pt.',
+    'forgot.err_unavailable' => 'A recuperação de palavra-passe não está disponível neste momento. Tente mais tarde.',
+    'forgot.back'        => 'Voltar ao início de sessão',
+    'reset.title'        => 'Escolha uma nova palavra-passe',
+    'reset.password'     => 'Nova palavra-passe',
+    'reset.confirm'      => 'Repita a palavra-passe',
+    'reset.submit'       => 'Guardar nova palavra-passe',
+    'reset.invalid'      => 'Este link é inválido ou já expirou.',
+    'reset.request_new'  => 'Pedir um novo link',
+    'mail.reset_subject' => 'EADOX: escolha uma nova palavra-passe',
+    'mail.reset_body'    => "Olá,\n\nUse este link para escolher uma nova palavra-passe para a sua conta EADOX (válido durante 1 hora):\n\n%s\n\nSe não fez este pedido, ignore esta mensagem.",
+
+    // Perfil
+    'profile.title'   => 'O meu perfil',
+    'profile.role'    => 'Perfil',
+    'profile.logout'  => 'Terminar sessão',
+    'profile.home'    => 'Voltar ao início',
+    'role.administrador' => 'Administrador',
+    'role.docente'       => 'Professor',
+    'role.aluno'         => 'Aluno',
+    'role.funcionario'   => 'Funcionário',
+
+    // Rodapé
+    'footer.powered' => 'Powered by EADOX',
+
+    // Meta
+    'meta.title'       => 'EADOX | Todas as suas faltas num só lugar',
+    'meta.description' => 'A EADOX mantém todas as faltas escolares organizadas num só lugar: acesso fácil, controlo fácil, procura fácil.',
+    'meta.plans'       => 'Planos',
+    'meta.login'       => 'Iniciar sessão',
+    'meta.register'    => 'Criar conta',
+    'meta.forgot'      => 'Esqueceu-se da palavra-passe?',
+    'meta.reset'       => 'Escolha uma nova palavra-passe',
+    'meta.profile'     => 'O meu perfil',
+];

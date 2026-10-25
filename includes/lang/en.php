@@ -1,0 +1,156 @@
+<?php
+// English (idioma base - todas as chaves existem aqui)
+return [
+    // Navigation
+    'nav.main'        => 'Main',
+    'nav.home'        => 'Home',
+    'nav.about'       => 'About us',
+    'nav.plans'       => 'Plans',
+    'nav.contact'     => 'Contacts',
+    'nav.login'       => 'Login',
+    'nav.profile'     => 'Profile',
+    'nav.go_login'    => 'Sign in',
+    'nav.go_profile'  => 'Go to your profile',
+    'nav.language'    => 'Language',
+    'nav.menu_open'   => 'Open menu',
+    'nav.menu_close'  => 'Close menu',
+    'drawer.plans'    => 'Our current plans',
+    'drawer.register' => 'Create account',
+    'drawer.logout'   => 'Sign out',
+
+    // Hero
+    'hero.lead'   => 'All of your absences organized in one place.',
+    'hero.list'   => ['Easy access', 'Easy control', 'Easy find'],
+    'hero.scroll' => 'Scroll for more',
+
+    // About
+    'about.title' => 'About us',
+    'about.p1'    => 'EADOX keeps school absences in one place.',
+    'about.p2'    => 'Teachers record an absence in a few clicks, students see it right away and send a justification, and staff approve or reject it without chasing paper forms.',
+    'about.p3'    => 'Every absence has a clear status: pending, justified or rejected. Nobody has to ask where things stand.',
+
+    // Plans (landing)
+    'plans.title' => 'Plans',
+    'plans.more'  => 'Find out more',
+    'plan.classroom.name'     => 'Classroom',
+    'plan.classroom.for'      => 'One teacher, one or more classes.',
+    'plan.classroom.features' => ['Record absences per subject', 'Students send justifications', 'Summary per class'],
+    'plan.classroom.long'     => 'Our Classroom plan is designed for teachers who want to simplify their daily work and spend less time on administrative tasks. With this solution, you can manage one or multiple classes from a single platform, record student absences for each subject, and allow students to submit justifications directly through the system. You will also have access to clear summaries for each class, making it easier to monitor attendance and identify students who may need attention. This plan offers a simple and practical way to organize your classes, reduce paperwork, and keep all your attendance records up to date, giving you more time to focus on what really matters: teaching.',
+    'plan.school.name'        => 'School',
+    'plan.school.for'         => 'A whole school, from students to staff.',
+    'plan.school.features'    => ['Everything in Classroom', 'All classes, teachers and students', 'Notifications for every change', 'Reports per term'],
+    'plan.school.long'        => "For schools looking for a more comprehensive solution, our School plan brings everything together in one centralized platform. It connects students, teachers, and school staff, allowing everyone to access the information relevant to them in one place. With automatic notifications for important changes, everyone can stay informed and up to date, while term-based reports provide a clear overview of student attendance and help the school track progress throughout the academic year. By choosing this plan, your school can improve communication, reduce administrative workload, and manage its daily operations more efficiently. It's not just a way to manage attendance; it's a step towards a more connected, organized, and modern school.",
+    'alt.about'          => 'An empty classroom with blue chairs and wooden desks',
+    'alt.plan_classroom' => 'A bright classroom with rows of desks',
+    'alt.plan_school'    => 'A school building with a brick and glass facade',
+
+    // Plans page
+    'plans_page.title'    => 'Our current plans',
+    'plans_page.contact'  => 'Get in contact',
+    'compare.title'       => "What's included in our plans",
+    'compare.feature'     => 'Feature',
+    'compare.rows'        => [
+        ['Target users',          'Individual teachers',  'Entire school'],
+        ['Class management',      "Teacher's classes",    'All school classes'],
+        ['Absence tracking',      'Per subject',          'Across the school'],
+        ['Absence justifications','Student submissions',  'Centralized management'],
+        ['Reports',               'Per class',            'Per term and school-wide'],
+        ['Notifications',         'Basic or optional',    'For every relevant change'],
+        ['Main benefit',          'Saves teachers time',  'Connects the entire school'],
+    ],
+
+    // Contact
+    'contact.title'       => 'Contact us',
+    'contact.intro'       => 'Tell us about your school and we will reply by email.',
+    'contact.name'        => 'Name',
+    'contact.name_ph'     => 'John Smith',
+    'contact.email'       => 'Email',
+    'contact.email_ph'    => 'example@edu.co',
+    'contact.plan'        => 'Plan',
+    'contact.plan_none'   => 'Not sure yet',
+    'contact.message'     => 'Leave a message',
+    'contact.send'        => 'Send message',
+    'contact.sent'        => 'Message sent. We will reply to your email soon.',
+    'contact.err_name'    => 'Enter your name.',
+    'contact.err_email'   => 'Enter a valid email address, like name@school.pt.',
+    'contact.err_message' => 'Write at least 10 characters.',
+    'contact.err_send'    => 'We could not send your message. Try again later or write to us directly.',
+
+    // Shared errors
+    'err.session' => 'Your session expired. Reload the page and try again.',
+    'err.generic' => 'Something went wrong. Try again in a moment.',
+
+    // Register
+    'register.title'      => 'Create Account',
+    'register.name'       => 'Name',
+    'register.name_ph'    => 'John Smith',
+    'register.email'      => 'Email',
+    'register.email_ph'   => 'example@edu.co',
+    'register.password'   => 'Create a password',
+    'register.confirm'    => 'Retype your password',
+    'register.password_ph'=> '8 characters minimum',
+    'register.submit'     => 'Create Account',
+    'register.have'       => 'Already have one?',
+    'register.signin'     => 'Sign in!',
+    'register.err_name'     => 'Enter your name.',
+    'register.err_email'    => 'Enter a valid email address, like name@school.pt.',
+    'register.err_password' => 'Use at least %d characters.',
+    'register.err_match'    => 'The passwords do not match.',
+    'register.err_exists'   => 'This email is already registered. Try signing in.',
+
+    // Login
+    'login.title'      => 'Welcome Back!',
+    'login.email'      => 'Email',
+    'login.email_ph'   => 'example@edu.co',
+    'login.password'   => 'Password',
+    'login.forgot'     => 'Forgot your password?',
+    'login.submit'     => 'Sign in',
+    'login.no_account' => "Don't have one?",
+    'login.create'     => 'Create one!',
+    'login.err_fill'     => 'Fill in your email and password.',
+    'login.err_invalid'  => 'Invalid email or password.',
+    'login.err_inactive' => 'This account is not active. Contact your school.',
+    'login.notice_registered' => 'Account created. Sign in to continue.',
+    'login.notice_reset'      => 'Password changed. Sign in with your new password.',
+
+    // Forgot / reset password
+    'forgot.title'       => 'Forgot your password?',
+    'forgot.intro'       => 'Enter your email and we will send you a link to choose a new one.',
+    'forgot.submit'      => 'Send reset link',
+    'forgot.sent'        => 'If that email is registered, a reset link is on its way. It works for 1 hour.',
+    'forgot.dev'         => 'Mail is not set up on this computer. Use this link to continue:',
+    'forgot.err_email'   => 'Enter a valid email address, like name@school.pt.',
+    'forgot.err_unavailable' => 'Password reset is not available right now. Try again later.',
+    'forgot.back'        => 'Back to sign in',
+    'reset.title'        => 'Choose a new password',
+    'reset.password'     => 'New password',
+    'reset.confirm'      => 'Retype your password',
+    'reset.submit'       => 'Save new password',
+    'reset.invalid'      => 'This link is invalid or has expired.',
+    'reset.request_new'  => 'Request a new link',
+    'mail.reset_subject' => 'EADOX: choose a new password',
+    'mail.reset_body'    => "Hello,\n\nUse this link to choose a new password for your EADOX account (valid for 1 hour):\n\n%s\n\nIf you did not ask for this, ignore this message.",
+
+    // Profile
+    'profile.title'   => 'My profile',
+    'profile.role'    => 'Role',
+    'profile.logout'  => 'Sign out',
+    'profile.home'    => 'Back to home',
+    'role.administrador' => 'Administrator',
+    'role.docente'       => 'Teacher',
+    'role.aluno'         => 'Student',
+    'role.funcionario'   => 'Staff',
+
+    // Footer
+    'footer.powered' => 'Powered by EADOX',
+
+    // Meta
+    'meta.title'       => 'EADOX | All of your absences in one place',
+    'meta.description' => 'EADOX keeps all your school absences organized in one place: easy access, easy control, easy find.',
+    'meta.plans'       => 'Plans',
+    'meta.login'       => 'Sign in',
+    'meta.register'    => 'Create account',
+    'meta.forgot'      => 'Forgot your password?',
+    'meta.reset'       => 'Choose a new password',
+    'meta.profile'     => 'My profile',
+];

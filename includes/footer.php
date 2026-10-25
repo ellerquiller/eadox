@@ -1,5 +1,5 @@
 <footer class="site-footer">
-    <p>Powered by EADOX</p>
+    <p><?= t_h('footer.powered') ?></p>
     <p>&copy; <?= date('Y') ?> EADOX</p>
 </footer>
 

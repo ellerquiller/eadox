@@ -1,83 +1,52 @@
 <?php
-session_start();
-include("config/db.php");
+require __DIR__ . '/config/site.php';
+require __DIR__ . '/config/db.php';
 
-if (!isset($_SESSION['user'])) {
-    header("Location: login.php");
+if (!is_logged_in()) {
+    header('Location: login.php');
     exit;
 }
 
-$email = $_SESSION['user']; 
-$user_id = $_SESSION['user_id']; 
+$user_id = (int) $_SESSION['user_id'];
 
-// Obter dados do utilizador
-$stmt_user = $conn->prepare("SELECT nome FROM utilizadores WHERE id = ?");
-$stmt_user->bind_param("i", $user_id);
-$stmt_user->execute();
-$res_user = $stmt_user->get_result();
-$user_data = $res_user->fetch_assoc();
+// Dados do utilizador
+$stmt = $conn->prepare('SELECT nome, email, perfil FROM utilizadores WHERE id = ?');
+$stmt->bind_param('i', $user_id);
+$stmt->execute();
+$user = $stmt->get_result()->fetch_assoc();
+$stmt->close();
 
-$username = ($user_data) ? $user_data['nome'] : "Utilizador";
+// Conta apagada entretanto: termina a sessão
+if (!$user) {
+    header('Location: logout.php');
+    exit;
+}
 
+$role      = strtolower($user['perfil']);
+$roleLabel = isset(lang_strings()['role.' . $role]) ? t('role.' . $role) : $user['perfil'];
 
+$pageTitle = 'EADOX | ' . t('meta.profile');
+$bodyClass = 'page-profile';
+include __DIR__ . '/includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>EAE - My Profile</title>
-    <link rel="stylesheet" href="css/profilestyle.css?v=<?= time(); ?>">
-    <link rel="icon" href="pictures/eae.ico" type="image/png">
-    
-   
 
-    <link rel="stylesheet" href="css/style.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="assets/css/style.css">
+<main class="auth photo" style="background-image: url('assets/img/login-bg.jpg')">
+    <section class="form-card auth-card profile" aria-labelledby="profile-title">
+        <h1 class="auth-title-sm" id="profile-title"><?= t_h('profile.title') ?></h1>
 
-    <link rel="icon" href="pictures/eae.ico" type="image/png">
-</head>
-</head>
-<body>
+        <svg class="profile-avatar" viewBox="0 0 40 40" width="96" height="96" role="img" aria-label="<?= t_h('profile.title') ?>">
+            <circle cx="20" cy="20" r="20" fill="#d3d9e3"/>
+            <circle cx="20" cy="15.5" r="6.5" fill="#fff"/>
+            <path d="M6.5 33.5c2.2-6 7.2-9 13.5-9s11.3 3 13.5 9A20 20 0 0 1 20 40a20 20 0 0 1-13.5-6.5Z" fill="#fff"/>
+        </svg>
 
+        <p class="profile-name"><?= h($user['nome']) ?></p>
+        <p class="profile-email"><?= h($user['email']) ?></p>
+        <p class="profile-role"><?= t_h('profile.role') ?>: <?= h($roleLabel) ?></p>
 
-<header class="site-header" id="top">
-    <div class="nav">
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu">
-            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M4 7h16M4 12h16M4 17h16"></path>
-            </svg>
-        </button>
+        <a class="btn-primary" href="logout.php"><?= t_h('profile.logout') ?></a>
+        <p class="auth-switch"><a href="index.php"><?= t_h('profile.home') ?></a></p>
+    </section>
+</main>
 
-        <nav id="site-menu" class="nav-links" aria-label="Main">
-            <ul>
-                <li><a href="dashboard.php#home">Home</a></li>
-                <li><a href="dashboard.php#about">About</a></li>
-                <li><a href="dashboard.php#plans">Plans</a></li>
-                <li><a href="dashboard.php#contact">Contact</a></li>
-            </ul>
-        </nav>
-
-    </div>
-</header>
-
-
-<div class="profile-box">
-    <h3>My Profile</h3><br>
-    <div class="profile-content">
-        <br><img src="https://tableconvert.com/images/avatar.png" alt="Profile picture" class="pfp">
-        <div class="profile-info">
-            <p class="username"><?= htmlspecialchars($username) ?></p>
-            <p class="email"><?= htmlspecialchars($email) ?></p>
-            <a href="logout.php" style="text-decoration: none;">
-                <button class="sign-out">Sign Out</button>
-            </a>
-        </div>
-    </div>
-</div>
-
-
-<footer><script src="assets/js/main.js">
-    script src="assets/css/style.css"
-</script></footer>
-</body>
-</html>
+<?php include __DIR__ . '/includes/footer.php'; ?>
