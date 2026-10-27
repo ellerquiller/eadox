@@ -1,0 +1,293 @@
+<?php
+/**
+ * Consultas e ações do lado do docente.
+ */
+declare(strict_types=1);
+
+require_once ROOT . '/includes/notifications.php';
+
+/** Turmas em que o docente leciona, com disciplinas, nº de alunos e presença média. */
+function teacher_classes(int $docenteId): array
+{
+    $classes = db_all(
+        'SELECT DISTINCT t.id, t.nome, t.curso, t.ano_letivo
+           FROM disciplinas d JOIN turmas t ON t.id = d.turma_id
+          WHERE d.docente_id = ?
+          ORDER BY t.nome', [$docenteId]);
+
+    foreach ($classes as &$c) {
+        $c['id'] = (int) $c['id'];
+        $c['disciplinas'] = array_column(db_all(
+            'SELECT nome FROM disciplinas WHERE docente_id = ? AND turma_id = ? ORDER BY nome',
+            [$docenteId, $c['id']]), 'nome');
+        $c['alunos'] = (int) db_val('SELECT COUNT(*) FROM alunos WHERE turma_id = ?', [$c['id']], 0);
+
+        $lessons = (int) db_val(
+            'SELECT COUNT(*) FROM aulas_registadas ar
+               JOIN horarios h ON h.id = ar.horario_id JOIN disciplinas d ON d.id = h.disciplina_id
+              WHERE d.docente_id = ? AND d.turma_id = ?', [$docenteId, $c['id']], 0);
+        $absences = (int) db_val(
+            "SELECT COUNT(*) FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
+              WHERE d.docente_id = ? AND d.turma_id = ? AND f.tipo <> 'atraso'", [$docenteId, $c['id']], 0);
+        $slots = $lessons * $c['alunos'];
+        $c['rate'] = $slots > 0 ? ratio($slots - $absences, $slots) : null;
+    }
+    unset($c);
+    return $classes;
+}
+
+/** Horário semanal do docente. */
+function teacher_timetable(int $docenteId): array
+{
+    return db_all(
+        'SELECT h.id, h.dia_semana, h.hora_inicio, h.hora_fim, h.sala,
+                d.id AS disciplina_id, d.nome AS disciplina, t.nome AS turma
+           FROM horarios h
+           JOIN disciplinas d ON d.id = h.disciplina_id
+           JOIN turmas t ON t.id = d.turma_id
+          WHERE d.docente_id = ?
+          ORDER BY h.dia_semana, h.hora_inicio', [$docenteId]);
+}
+
+/** Aulas já dadas (ou a decorrer) e ainda sem presenças registadas. */
+function lessons_due(int $docenteId, DateTimeImmutable $now): array
+{
+    $first = max(
+        new DateTimeImmutable(TERM_START),
+        $now->setTime(0, 0)->modify('-' . LESSON_LOOKBACK_DAYS . ' day')
+    );
+    $today = $now->setTime(0, 0);
+    $tt    = teacher_timetable($docenteId);
+
+    $done = [];
+    foreach (db_all(
+        'SELECT ar.horario_id, ar.data_aula FROM aulas_registadas ar
+           JOIN horarios h ON h.id = ar.horario_id JOIN disciplinas d ON d.id = h.disciplina_id
+          WHERE d.docente_id = ? AND ar.data_aula >= ?', [$docenteId, $first->format('Y-m-d')]) as $r) {
+        $done[$r['horario_id'] . '|' . $r['data_aula']] = true;
+    }
+
+    $out = [];
+    for ($d = $today; $d >= $first; $d = $d->modify('-1 day')) {
+        foreach ($tt as $h) {
+            if ((int) $h['dia_semana'] !== (int) $d->format('N')) continue;
+            if ($d == $today && $h['hora_inicio'] > $now->format('H:i:s')) continue;   // ainda não começou
+            if (isset($done[$h['id'] . '|' . $d->format('Y-m-d')])) continue;
+            $h['data'] = $d->format('Y-m-d');
+            $out[] = $h;
+        }
+    }
+    // mais recentes primeiro; no mesmo dia, por hora
+    usort($out, fn ($a, $b) => [$b['data'], $a['hora_inicio']] <=> [$a['data'], $b['hora_inicio']]);
+    return $out;
+}
+
+/** Aulas com presenças registadas (histórico). */
+function lessons_recorded(int $docenteId, int $limit = 60): array
+{
+    return db_all(
+        "SELECT ar.horario_id, ar.data_aula AS data, h.hora_inicio, h.hora_fim, h.sala, h.dia_semana,
+                d.nome AS disciplina, t.nome AS turma,
+                (SELECT COUNT(*) FROM alunos a WHERE a.turma_id = d.turma_id) AS total,
+                (SELECT COUNT(*) FROM faltas f WHERE f.horario_id = h.id AND f.data_falta = ar.data_aula AND f.tipo <> 'atraso') AS ausentes,
+                (SELECT COUNT(*) FROM faltas f WHERE f.horario_id = h.id AND f.data_falta = ar.data_aula AND f.tipo = 'atraso') AS atrasos
+           FROM aulas_registadas ar
+           JOIN horarios h ON h.id = ar.horario_id
+           JOIN disciplinas d ON d.id = h.disciplina_id
+           JOIN turmas t ON t.id = d.turma_id
+          WHERE d.docente_id = ?
+          ORDER BY ar.data_aula DESC, h.hora_inicio DESC
+          LIMIT ?", [$docenteId, $limit]);
+}
+
+/** Uma aula concreta (horário do docente + data), validada. null se não for válida. */
+function lesson_for_teacher(int $docenteId, int $horarioId, string $date, DateTimeImmutable $now): ?array
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) return null;
+    $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    if (!$dt || $dt->format('Y-m-d') !== $date) return null;
+
+    $h = db_row(
+        'SELECT h.id, h.dia_semana, h.hora_inicio, h.hora_fim, h.sala,
+                d.id AS disciplina_id, d.nome AS disciplina, d.turma_id, t.nome AS turma
+           FROM horarios h
+           JOIN disciplinas d ON d.id = h.disciplina_id
+           JOIN turmas t ON t.id = d.turma_id
+          WHERE h.id = ? AND d.docente_id = ?', [$horarioId, $docenteId]);
+    if (!$h) return null;
+    if ((int) $h['dia_semana'] !== (int) $dt->format('N')) return null;      // data tem de ser desse dia da semana
+    if ($date < TERM_START) return null;
+    if ($date > $now->format('Y-m-d')) return null;                           // não se registam aulas futuras
+    if ($date === $now->format('Y-m-d') && $h['hora_inicio'] > $now->format('H:i:s')) return null;
+
+    $h['data'] = $date;
+    $h['registada'] = (bool) db_val(
+        'SELECT 1 FROM aulas_registadas WHERE horario_id = ? AND data_aula = ?', [$horarioId, $date], 0);
+    return $h;
+}
+
+/** Alunos da turma da aula, com o estado atual (present | absent | late). */
+function lesson_roster(array $lesson): array
+{
+    $rows = db_all(
+        "SELECT a.id, a.numero_aluno, u.nome, u.foto,
+                f.tipo AS falta_tipo
+           FROM alunos a
+           JOIN utilizadores u ON u.id = a.utilizador_id
+           LEFT JOIN faltas f ON f.aluno_id = a.id AND f.horario_id = ? AND f.data_falta = ?
+          WHERE a.turma_id = ?
+          ORDER BY u.nome", [$lesson['id'], $lesson['data'], $lesson['turma_id']]);
+    foreach ($rows as &$r) {
+        $r['status'] = $r['falta_tipo'] === null ? 'present' : ($r['falta_tipo'] === 'atraso' ? 'late' : 'absent');
+    }
+    unset($r);
+    return $rows;
+}
+
+/**
+ * Guarda as presenças de uma aula.
+ * @param array<int,string> $status  aluno_id => present|absent|late
+ */
+function save_attendance(int $docenteId, array $lesson, array $status): void
+{
+    $roster = lesson_roster($lesson);
+    db_transaction(function () use ($docenteId, $lesson, $status, $roster) {
+        db_run(
+            'INSERT INTO aulas_registadas (horario_id, data_aula, registado_por_id) VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE registado_por_id = VALUES(registado_por_id)',
+            [$lesson['id'], $lesson['data'], $docenteId]
+        );
+
+        foreach ($roster as $r) {
+            $alunoId = (int) $r['id'];
+            $new = $status[$alunoId] ?? 'present';
+            if (!in_array($new, ['present', 'absent', 'late'], true)) $new = 'present';
+            if ($new === $r['status']) continue;                                   // nada mudou
+
+            $existing = db_row(
+                'SELECT id FROM faltas WHERE aluno_id = ? AND horario_id = ? AND data_falta = ?',
+                [$alunoId, $lesson['id'], $lesson['data']]);
+
+            if ($new === 'present') {
+                if ($existing) db_run('DELETE FROM faltas WHERE id = ?', [$existing['id']]);
+                continue;
+            }
+
+            $tipo = $new === 'late' ? 'atraso' : 'injustificada';
+            if ($existing) {
+                // passou de falta para atraso (ou vice-versa): recomeça o ciclo de justificação
+                db_run("UPDATE faltas SET tipo = ?, estado = 'pendente', registado_por_id = ? WHERE id = ?",
+                       [$tipo, $docenteId, $existing['id']]);
+                db_run('DELETE FROM justificacoes WHERE falta_id = ?', [$existing['id']]);
+                $faltaId = (int) $existing['id'];
+            } else {
+                db_run(
+                    "INSERT INTO faltas (aluno_id, disciplina_id, registado_por_id, data_falta, tipo, estado, horario_id)
+                     VALUES (?, ?, ?, ?, ?, 'pendente', ?)",
+                    [$alunoId, $lesson['disciplina_id'], $docenteId, $lesson['data'], $tipo, $lesson['id']]);
+                $faltaId = db_last_id();
+            }
+            $uid = (int) db_val('SELECT utilizador_id FROM alunos WHERE id = ?', [$alunoId]);
+            notify($uid, $faltaId, 'nova_falta', 'Foi-te registada uma falta.');
+        }
+    });
+}
+
+/** Contagens para o ecrã inicial do docente. */
+function teacher_counts(int $docenteId, DateTimeImmutable $now): array
+{
+    return [
+        'classes'  => (int) db_val('SELECT COUNT(DISTINCT turma_id) FROM disciplinas WHERE docente_id = ?', [$docenteId], 0),
+        'students' => (int) db_val(
+            'SELECT COUNT(*) FROM alunos WHERE turma_id IN (SELECT turma_id FROM disciplinas WHERE docente_id = ?)',
+            [$docenteId], 0),
+        'to_record' => count(lessons_due($docenteId, $now)),
+        'pending'  => (int) db_val(
+            "SELECT COUNT(*) FROM justificacoes j JOIN faltas f ON f.id = j.falta_id
+               JOIN disciplinas d ON d.id = f.disciplina_id
+              WHERE d.docente_id = ? AND j.estado = 'pendente'", [$docenteId], 0),
+    ];
+}
+
+/** Pedidos de justificação das disciplinas do docente. */
+function teacher_requests(int $docenteId, string $filter = 'all'): array
+{
+    $map = ['pending' => 'pendente', 'approved' => 'aprovada', 'rejected' => 'rejeitada'];
+    $sql = "SELECT j.id, j.motivo, j.documento_url, j.estado, j.created_at, j.avaliado_em,
+                   f.data_falta, d.nome AS disciplina, ua.nome AS aluno, t.nome AS turma
+              FROM justificacoes j
+              JOIN faltas f ON f.id = j.falta_id
+              JOIN disciplinas d ON d.id = f.disciplina_id
+              JOIN alunos a ON a.id = j.aluno_id
+              JOIN utilizadores ua ON ua.id = a.utilizador_id
+              LEFT JOIN turmas t ON t.id = a.turma_id
+             WHERE d.docente_id = ?";
+    $params = [$docenteId];
+    if (isset($map[$filter])) {
+        $sql .= ' AND j.estado = ?';
+        $params[] = $map[$filter];
+    }
+    $sql .= " ORDER BY (j.estado = 'pendente') DESC, j.created_at DESC, j.id DESC";
+    return db_all($sql, $params);
+}
+
+/** Aprova ou rejeita uma justificação (só se for de uma disciplina do docente). */
+function decide_justification(array $user, int $docenteId, int $justId, bool $approve): bool
+{
+    $j = db_row(
+        "SELECT j.id, j.falta_id, a.utilizador_id AS aluno_user
+           FROM justificacoes j
+           JOIN faltas f ON f.id = j.falta_id
+           JOIN disciplinas d ON d.id = f.disciplina_id
+           JOIN alunos a ON a.id = j.aluno_id
+          WHERE j.id = ? AND d.docente_id = ? AND j.estado = 'pendente'", [$justId, $docenteId]);
+    if (!$j) return false;
+
+    db_transaction(function () use ($user, $j, $approve) {
+        db_run('UPDATE justificacoes SET estado = ?, avaliado_por = ?, avaliado_em = ? WHERE id = ?',
+               [$approve ? 'aprovada' : 'rejeitada', $user['id'], date('Y-m-d H:i:s'), $j['id']]);
+        db_run('UPDATE faltas SET tipo = ?, estado = ? WHERE id = ?',
+               [$approve ? 'justificada' : 'injustificada', $approve ? 'justificada' : 'rejeitada', $j['falta_id']]);
+        notify((int) $j['aluno_user'], (int) $j['falta_id'],
+               $approve ? 'justificacao_aprovada' : 'justificacao_rejeitada',
+               $approve ? 'A tua justificação foi aprovada.' : 'A tua justificação foi rejeitada.');
+    });
+    return true;
+}
+
+/** Alunos das turmas do docente, com presença nas disciplinas dele. */
+function teacher_students(int $docenteId, string $sort = 'recommended', ?int $turmaId = null): array
+{
+    $sql = "SELECT a.id, a.numero_aluno, u.nome, u.foto, t.id AS turma_id, t.nome AS turma,
+                   (SELECT COUNT(*) FROM aulas_registadas ar
+                      JOIN horarios h ON h.id = ar.horario_id JOIN disciplinas d ON d.id = h.disciplina_id
+                     WHERE d.docente_id = ? AND d.turma_id = a.turma_id) AS aulas,
+                   (SELECT COUNT(*) FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
+                     WHERE f.aluno_id = a.id AND d.docente_id = ? AND f.tipo <> 'atraso') AS faltas
+              FROM alunos a
+              JOIN utilizadores u ON u.id = a.utilizador_id
+              JOIN turmas t ON t.id = a.turma_id
+             WHERE a.turma_id IN (SELECT turma_id FROM disciplinas WHERE docente_id = ?)";
+    $params = [$docenteId, $docenteId, $docenteId];
+    if ($turmaId) {
+        $sql .= ' AND a.turma_id = ?';
+        $params[] = $turmaId;
+    }
+    $rows = db_all($sql, $params);
+    foreach ($rows as &$r) {
+        $r['aulas'] = (int) $r['aulas'];
+        $r['faltas'] = (int) $r['faltas'];
+        $r['rate'] = $r['aulas'] > 0 ? ratio($r['aulas'] - $r['faltas'], $r['aulas']) : null;
+    }
+    unset($r);
+
+    $cmp = match ($sort) {
+        'best'  => fn ($a, $b) => [$b['rate'] ?? -1, $a['nome']] <=> [$a['rate'] ?? -1, $b['nome']],
+        'name'  => fn ($a, $b) => strcasecmp($a['nome'], $b['nome']),
+        'class' => fn ($a, $b) => [$a['turma'], $a['nome']] <=> [$b['turma'], $b['nome']],
+        // "recomendado": quem precisa de mais atenção (menor presença) primeiro
+        default => fn ($a, $b) => [$a['rate'] ?? 101, $a['nome']] <=> [$b['rate'] ?? 101, $b['nome']],
+    };
+    usort($rows, $cmp);
+    return $rows;
+}

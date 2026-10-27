@@ -1,0 +1,4 @@
+# Os documentos das justificações só se abrem através de documento.php
+# (que confirma quem os pode ver). Acesso direto bloqueado.
+Require all denied
+Options -Indexes

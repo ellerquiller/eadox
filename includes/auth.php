@@ -1,35 +1,103 @@
 <?php
-// Funções de apoio à recuperação de palavra-passe
+/**
+ * Autenticação: quem está ligado, a que área pertence, proteção das páginas.
+ */
+declare(strict_types=1);
 
-// Cria a tabela dos pedidos de recuperação se ainda não existir
-// (a mesma definição está em "BASE DE DADOS/password_resets.sql")
-function ensure_password_resets_table(mysqli $conn): void
+/** Área inicial de cada perfil */
+function home_for(string $perfil): string
 {
-    $conn->query(
-        "CREATE TABLE IF NOT EXISTS password_resets (
-            id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-            utilizador_id BIGINT UNSIGNED NOT NULL,
-            token_hash    CHAR(64) NOT NULL,
-            expires_at    DATETIME NOT NULL,
-            used_at       DATETIME DEFAULT NULL,
-            created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (id),
-            UNIQUE KEY uq_password_resets_token (token_hash),
-            KEY idx_password_resets_user (utilizador_id),
-            CONSTRAINT fk_password_resets_user FOREIGN KEY (utilizador_id)
-                REFERENCES utilizadores (id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-    );
+    return match ($perfil) {
+        'aluno'   => 'aluno/index.php',
+        'docente' => 'docente/index.php',
+        default   => 'admin/index.php',      // administrador, funcionario
+    };
 }
 
-// URL base do site (SITE_URL se estiver definido, senão deduzido do pedido)
-function site_base_url(): string
+/** Utilizador ligado (ou null). Volta à BD em cada pedido: se for bloqueado, perde o acesso logo. */
+function auth_user(): ?array
 {
-    if (SITE_URL !== '') {
-        return rtrim(SITE_URL, '/');
+    static $user = false;
+    if ($user !== false) {
+        return $user;
     }
-    $https  = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
-    return ($https ? 'https' : 'http') . '://' . $host . $folder;
+    $id = $_SESSION['user_id'] ?? null;
+    if (!is_int($id)) {
+        return $user = null;
+    }
+    $row = db_row(
+        'SELECT id, nome, email, perfil, estado, foto FROM utilizadores WHERE id = ? LIMIT 1',
+        [$id]
+    );
+    if (!$row || $row['estado'] !== 'ativo') {
+        unset($_SESSION['user_id']);
+        return $user = null;
+    }
+    return $user = $row;
+}
+
+/** Exige sessão iniciada com um dos perfis indicados; senão redireciona. */
+function require_role(string ...$roles): array
+{
+    $u = auth_user();
+    if (!$u) {
+        redirect('login.php');
+    }
+    if (!in_array($u['perfil'], $roles, true)) {
+        redirect(home_for($u['perfil']));
+    }
+    return $u;
+}
+
+function login_user(array $row): void
+{
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = (int) $row['id'];
+    unset($_SESSION['login_fails'], $_SESSION['login_lock']);
+}
+
+function logout_user(): void
+{
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    session_destroy();
+}
+
+/* ---------------------------------------------------------------
+   Contexto do aluno / docente
+   --------------------------------------------------------------- */
+
+/** Dados de aluno + turma. Se ainda não existir linha em `alunos`, cria-a. */
+function student_ctx(array $user): array
+{
+    $row = db_row(
+        'SELECT a.id AS aluno_id, a.numero_aluno, a.turma_id,
+                t.nome AS turma, t.curso, t.ano_letivo
+           FROM alunos a LEFT JOIN turmas t ON t.id = a.turma_id
+          WHERE a.utilizador_id = ? LIMIT 1',
+        [$user['id']]
+    );
+    if (!$row) {
+        $num = 'A' . date('Y') . str_pad((string) $user['id'], 4, '0', STR_PAD_LEFT);
+        db_run('INSERT INTO alunos (utilizador_id, numero_aluno, turma_id) VALUES (?, ?, NULL)', [$user['id'], $num]);
+        return student_ctx($user);
+    }
+    return $row;
+}
+
+function teacher_ctx(array $user): array
+{
+    $row = db_row(
+        'SELECT id AS docente_id, numero_mecanografico, especialidade
+           FROM docentes WHERE utilizador_id = ? AND ativo = 1 LIMIT 1',
+        [$user['id']]
+    );
+    if (!$row) {
+        http_response_code(403);
+        exit(t('err_no_teacher'));
+    }
+    return $row;
 }

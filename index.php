@@ -1,200 +1,199 @@
 <?php
-require __DIR__ . '/config/site.php';
+require __DIR__ . '/includes/bootstrap.php';
 
-$plans     = plans();
-$pageTitle = t('meta.title');
+/* ---------- Planos ---------- */
+$plans = [
+    'classroom' => [
+        'name'     => t('plan_classroom'),
+        'for'      => t('plan_classroom_for'),
+        'features' => [t('plan_classroom_f1'), t('plan_classroom_f2'), t('plan_classroom_f3')],
+        'image'    => 'plan-classroom.jpg',
+        'alt'      => t('plan_classroom_alt'),
+    ],
+    'school' => [
+        'name'     => t('plan_school'),
+        'for'      => t('plan_school_for'),
+        'features' => [t('plan_school_f1'), t('plan_school_f2'), t('plan_school_f3'), t('plan_school_f4')],
+        'image'    => 'plan-school.jpg',
+        'alt'      => t('plan_school_alt'),
+    ],
+];
 
 /* ---------- Formulário de contacto ---------- */
-
 $errors = [];
-$old    = ['name' => '', 'email' => '', 'plan' => '', 'message' => ''];
+$old = ['name' => '', 'email' => '', 'plan' => '', 'message' => ''];
 
-// "Find out more" / "Get in contact" trazem o plano escolhido no URL
-$planFromUrl = is_string($_GET['plan'] ?? null) ? $_GET['plan'] : '';
+$planFromUrl = input('plan', '', 'get');
 if (isset($plans[$planFromUrl])) {
     $old['plan'] = $planFromUrl;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $old['name']    = trim(preg_replace('/[\r\n]+/', ' ', post_str('name')));
-    $old['email']   = trim(post_str('email'));
-    $old['plan']    = post_str('plan');
-    $old['message'] = trim(post_str('message'));
+if (is_post()) {
+    $old['name']    = trim(preg_replace('/[\r\n]+/', ' ', input('name')));
+    $old['email']   = input('email');
+    $old['plan']    = input('plan');
+    $old['message'] = input('message');
 
-    // Campo "armadilha" para bots: redireciona de forma neutra sem avançar
-    if (!empty($_POST['website'])) {
-        header('Location: index.php');
-        exit;
+    if (input('website') !== '') {                       // campo-armadilha para robôs
+        redirect('index.php');
     }
-
-    if (!csrf_valid(post_str('csrf'))) {
-        $errors['form'] = t('err.session');
+    if (!csrf_ok()) {
+        $errors['form'] = t('err_session_expired');
     }
     if ($old['name'] === '' || mb_strlen($old['name']) > 150) {
-        $errors['name'] = t('contact.err_name');
+        $errors['name'] = t('err_name');
     }
-    if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors['email'] = t('contact.err_email');
+    if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($old['email']) > 255) {
+        $errors['email'] = t('err_email');
     }
-    if ($old['plan'] !== '' && !isset($plans[$old['plan']])) {
+    if (!isset($plans[$old['plan']])) {
         $old['plan'] = '';
     }
     if (mb_strlen($old['message']) < 10) {
-        $errors['message'] = t('contact.err_message');
+        $errors['message'] = t('err_message_short');
+    } elseif (mb_strlen($old['message']) > 4000) {
+        $errors['message'] = t('err_message_long');
     }
 
     if (!$errors) {
-        // O email vai para a equipa, por isso fica sempre em inglês
-        $subject = 'EADOX contact: ' . $old['name'];
-        if (function_exists('mb_encode_mimeheader')) {
-            $subject = mb_encode_mimeheader($subject, 'UTF-8');
-        }
-        $body = "Name: {$old['name']}\n"
-              . "Email: {$old['email']}\n"
-              . 'Plan: ' . ($old['plan'] !== '' ? ucfirst($old['plan']) : '-') . "\n\n"
-              . $old['message'];
+        db_run('INSERT INTO contactos (nome, email, plano, mensagem) VALUES (?, ?, ?, ?)',
+               [$old['name'], $old['email'], $old['plan'] ?: null, $old['message']]);
 
-        $sent = @mail(CONTACT_TO, $subject, $body, [
+        // Em XAMPP o mail() quase nunca está configurado: tentamos, mas a mensagem já ficou guardada.
+        $subject = 'EADOX contact: ' . $old['name'];
+        $body = "Name: {$old['name']}\nEmail: {$old['email']}\nPlan: " . ($old['plan'] ? $plans[$old['plan']]['name'] : '-')
+              . "\n\n" . $old['message'];
+        @mail(CONTACT_TO, $subject, $body, [
             'From'         => CONTACT_FROM,
             'Reply-To'     => $old['email'],
             'Content-Type' => 'text/plain; charset=UTF-8',
         ]);
 
-        if ($sent) {
-            header('Location: index.php?sent=1#contact');
-            exit;
-        }
-        $errors['form'] = t('contact.err_send');
+        redirect('index.php?sent=1#contact');
     }
 }
 
-$wasSent = ($_GET['sent'] ?? '') === '1';
+$wasSent = input('sent', '', 'get') === '1';
 
-include __DIR__ . '/includes/header.php';
+public_head(t('home_title'), 'home', false, 'page-home');
 ?>
+<main id="main" tabindex="-1">
 
-<main>
-
-    <!-- HOME -->
-    <section class="hero photo" id="home" aria-labelledby="hero-title" style="background-image: url('assets/img/hero.jpg')">
+    <!-- INÍCIO -->
+    <section class="hero" id="home" aria-labelledby="hero-title">
         <div class="hero-inner">
-            <h1 id="hero-title">EADOX</h1>
-            <p class="hero-lead"><?= t_h('hero.lead') ?></p>
+            <h1 id="hero-title"><?= h(SITE_NAME) ?></h1>
+            <p class="hero-lead"><?= th('hero_lead') ?></p>
             <ul class="hero-list">
-                <?php foreach (tl('hero.list') as $item): ?>
-                    <li><?= h($item) ?></li>
-                <?php endforeach; ?>
+                <li><?= th('hero_b1') ?></li>
+                <li><?= th('hero_b2') ?></li>
+                <li><?= th('hero_b3') ?></li>
             </ul>
         </div>
-
         <a class="scroll-cue" href="#about">
-            <span><?= t_h('hero.scroll') ?></span>
-            <svg viewBox="0 0 24 40" width="22" height="36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v32M4 27l8 8 8-8"/>
-            </svg>
+            <span><?= th('scroll_more') ?></span>
+            <?= icon('arrow-d', 34) ?>
         </a>
     </section>
 
-    <!-- ABOUT -->
+    <!-- SOBRE -->
     <section class="about" id="about" aria-labelledby="about-title">
         <div class="about-inner">
-            <h2 id="about-title"><?= t_h('about.title') ?></h2>
             <div class="about-text">
-                <p><?= t_h('about.p1') ?></p>
-                <p><?= t_h('about.p2') ?></p>
-                <p><?= t_h('about.p3') ?></p>
+                <p><?= th('about_p1') ?></p>
+                <p><?= th('about_p2') ?></p>
             </div>
-            <figure class="about-figure">
-                <img src="assets/img/about.jpg" alt="<?= t_h('alt.about') ?>" width="1600" height="1068" loading="lazy">
-            </figure>
+            <div class="about-media">
+                <h2 id="about-title"><?= th('about_title') ?></h2>
+                <img src="<?= h(asset('img/about.jpg')) ?>" alt="<?= th('about_img_alt') ?>" width="1400" height="934" loading="lazy">
+            </div>
         </div>
     </section>
 
-    <!-- PLANS -->
-    <section class="plans photo" id="plans" aria-labelledby="plans-title" style="background-image: url('assets/img/plans-bg.jpg')">
-        <h2 id="plans-title"><?= t_h('plans.title') ?></h2>
-        <div class="plan-cards">
+    <!-- PLANOS -->
+    <section class="plans" id="plans" aria-labelledby="plans-title">
+        <h2 id="plans-title"><?= th('plans_title') ?></h2>
+        <div class="plan-grid">
             <?php foreach ($plans as $key => $plan): ?>
-                <article class="plan">
+                <article class="plan-col">
                     <div class="plan-card">
                         <h3><?= h($plan['name']) ?></h3>
-                        <img src="<?= h($plan['photo']) ?>" alt="<?= h($plan['photo_alt']) ?>" width="900" height="560" loading="lazy">
+                        <img src="<?= h(asset('img/' . $plan['image'])) ?>" alt="<?= h($plan['alt']) ?>" width="900" height="600" loading="lazy">
                         <div class="plan-body">
                             <p class="plan-for"><?= h($plan['for']) ?></p>
                             <ul>
-                                <?php foreach ($plan['features'] as $feature): ?>
-                                    <li><?= h($feature) ?></li>
+                                <?php foreach ($plan['features'] as $f): ?>
+                                    <li><?= h($f) ?></li>
                                 <?php endforeach; ?>
                             </ul>
                         </div>
                     </div>
-                    <a class="btn-more" href="plans.php#plan-<?= h($key) ?>"><?= t_h('plans.more') ?> <span aria-hidden="true">&#10142;</span></a>
+                    <a class="plan-link" href="<?= h(url('planos.php')) ?>#<?= h($key) ?>">
+                        <?= th('find_out_more') ?> <?= icon('arrow-r', 22) ?>
+                    </a>
                 </article>
             <?php endforeach; ?>
         </div>
     </section>
 
-    <!-- CONTACT -->
-    <section class="contact photo" id="contact" aria-labelledby="contact-title" style="background-image: url('assets/img/contact-bg.jpg')">
-        <div class="contact-inner">
-            <div class="contact-head">
-                <h2 id="contact-title"><?= t_h('contact.title') ?></h2>
-            </div>
-
+    <!-- CONTACTOS -->
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+        <div class="contact-band"><h2 id="contact-title"><?= th('contact_title') ?></h2></div>
+        <div class="contact-stage">
             <?php if ($wasSent): ?>
-                <p class="notice contact-card" role="status"><?= t_h('contact.sent') ?></p>
+                <div class="form-card form-done" role="status" tabindex="-1">
+                    <h3><?= th('contact_sent_title') ?></h3>
+                    <p><?= th('contact_sent') ?></p>
+                    <a class="btn btn-light" href="<?= h(url('index.php')) ?>#contact"><?= th('contact_again') ?></a>
+                </div>
             <?php else: ?>
-                <form class="form-card contact-card" method="post" action="index.php#contact" novalidate>
+                <form class="form-card" method="post" action="<?= h(url('index.php')) ?>#contact" novalidate>
                     <?= csrf_field() ?>
                     <div class="hp" aria-hidden="true">
                         <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
                     </div>
 
                     <?php if (isset($errors['form'])): ?>
-                        <p class="notice notice-error" role="alert"><?= h($errors['form']) ?></p>
+                        <p class="form-error" role="alert"><?= h($errors['form']) ?></p>
                     <?php endif; ?>
 
                     <div class="field">
-                        <label for="c-name"><?= t_h('contact.name') ?></label>
+                        <label for="c-name"><?= th('f_name') ?></label>
                         <input id="c-name" name="name" type="text" autocomplete="name" required maxlength="150"
-                               placeholder="<?= t_h('contact.name_ph') ?>"
-                               value="<?= h($old['name']) ?>"
+                               placeholder="John Smith" value="<?= h($old['name']) ?>"
                                <?= isset($errors['name']) ? 'aria-invalid="true" aria-describedby="c-name-err"' : '' ?>>
                         <?php if (isset($errors['name'])): ?><p class="field-error" id="c-name-err"><?= h($errors['name']) ?></p><?php endif; ?>
                     </div>
 
                     <div class="field">
-                        <label for="c-email"><?= t_h('contact.email') ?></label>
+                        <label for="c-email"><?= th('f_email') ?></label>
                         <input id="c-email" name="email" type="email" autocomplete="email" required maxlength="255"
-                               placeholder="<?= t_h('contact.email_ph') ?>"
-                               value="<?= h($old['email']) ?>"
+                               placeholder="example@edu.co" value="<?= h($old['email']) ?>"
                                <?= isset($errors['email']) ? 'aria-invalid="true" aria-describedby="c-email-err"' : '' ?>>
                         <?php if (isset($errors['email'])): ?><p class="field-error" id="c-email-err"><?= h($errors['email']) ?></p><?php endif; ?>
                     </div>
 
                     <div class="field">
-                        <label for="c-plan"><?= t_h('contact.plan') ?></label>
+                        <label for="c-plan"><?= th('f_plan') ?></label>
                         <select id="c-plan" name="plan">
-                            <option value=""><?= t_h('contact.plan_none') ?></option>
+                            <option value=""><?= th('plan_not_sure') ?></option>
                             <?php foreach ($plans as $key => $plan): ?>
-                                <option value="<?= h($key) ?>" <?= $old['plan'] === $key ? 'selected' : '' ?>><?= h($plan['name']) ?></option>
+                                <option value="<?= h($key) ?>"<?= $old['plan'] === $key ? ' selected' : '' ?>><?= h($plan['name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
 
                     <div class="field">
-                        <label for="c-message"><?= t_h('contact.message') ?></label>
-                        <textarea id="c-message" name="message" rows="5" required
+                        <label for="c-message"><?= th('f_message') ?></label>
+                        <textarea id="c-message" name="message" rows="5" required maxlength="4000"
                                   <?= isset($errors['message']) ? 'aria-invalid="true" aria-describedby="c-message-err"' : '' ?>><?= h($old['message']) ?></textarea>
                         <?php if (isset($errors['message'])): ?><p class="field-error" id="c-message-err"><?= h($errors['message']) ?></p><?php endif; ?>
                     </div>
 
-                    <button class="btn-primary" type="submit"><?= t_h('contact.send') ?></button>
+                    <button class="btn btn-light" type="submit"><?= th('send_message') ?></button>
                 </form>
             <?php endif; ?>
         </div>
     </section>
-
 </main>
-
-<?php include __DIR__ . '/includes/footer.php'; ?>
+<?php public_foot(); ?>

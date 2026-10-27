@@ -1,103 +1,83 @@
 <?php
-require __DIR__ . '/config/site.php';
-require __DIR__ . '/config/db.php';
+require __DIR__ . '/includes/bootstrap.php';
 
-if (is_logged_in()) {
-    header('Location: perfil.php');
-    exit;
+if ($u = auth_user()) {
+    redirect(home_for($u['perfil']));
 }
 
-$login_error = '';
-$email       = '';
-$notice      = '';
+$error = '';
+$email = '';
 
-if (($_GET['registered'] ?? '') === '1') {
-    $notice = t('login.notice_registered');
-} elseif (($_GET['reset'] ?? '') === '1') {
-    $notice = t('login.notice_reset');
-}
+if (is_post()) {
+    $email    = input('email');
+    $password = is_string($_POST['senha'] ?? null) ? $_POST['senha'] : '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email        = trim(post_str('email'));
-    $raw_password = post_str('senha'); // name="senha" no formulário
+    // Proteção simples contra tentativas em massa: 5 falhas → espera de 60 s
+    $lockedUntil = (int) ($_SESSION['login_lock'] ?? 0);
 
-    if (!csrf_valid(post_str('csrf'))) {
-        $login_error = t('err.session');
-    } elseif ($email === '' || $raw_password === '') {
-        $login_error = t('login.err_fill');
+    if (!csrf_ok()) {
+        $error = t('err_session_expired');
+    } elseif ($lockedUntil > time()) {
+        $error = t('err_login_locked', $lockedUntil - time());
+    } elseif ($email === '' || $password === '') {
+        $error = t('err_fill_all');
     } else {
-        // Consulta segura com Prepared Statement
-        $stmt = $conn->prepare('SELECT id, nome, email, password_hash, perfil, estado FROM utilizadores WHERE email = ? LIMIT 1');
-        $stmt->bind_param('s', $email);
-        $stmt->execute();
-        $user = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
+        $user = db_row('SELECT id, password_hash, estado FROM utilizadores WHERE email = ? LIMIT 1', [$email]);
 
-        $ok = false;
-        if ($user) {
-            $hash = $user['password_hash'];
-            if (@password_verify($raw_password, $hash)) {
-                $ok = true;
-            } elseif (hash_equals($hash, $raw_password) || hash_equals($hash, md5($raw_password))) {
-                // Contas antigas com palavra-passe em texto simples ou md5
-                $ok = true;
-            }
-        }
+        // verifica sempre um hash, mesmo sem utilizador (tempo de resposta idêntico)
+        $hash = $user['password_hash'] ?? '$2y$10$abcdefghijklmnopqrstuuAbCdEfGhIjKlMnOpQrStUvWxYz01234';
+        $ok = password_verify($password, $hash) && $user !== null;
 
-        if ($ok && strtolower($user['estado']) !== 'ativo') {
-            $login_error = t('login.err_inactive');
+        if ($ok && $user['estado'] !== 'ativo') {
+            $error = t('err_account_inactive');
         } elseif ($ok) {
-            session_regenerate_id(true);
-            $_SESSION['user_id']   = $user['id'];
-            $_SESSION['user']      = $user['email'];
-            $_SESSION['user_name'] = $user['nome'];
-
-            header('Location: perfil.php');
-            exit;
+            if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+                db_run('UPDATE utilizadores SET password_hash = ? WHERE id = ?',
+                       [password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+            }
+            login_user($user);
+            $row = db_row('SELECT perfil FROM utilizadores WHERE id = ?', [$user['id']]);
+            redirect(home_for($row['perfil']));
         } else {
-            $login_error = t('login.err_invalid');
+            $_SESSION['login_fails'] = (int) ($_SESSION['login_fails'] ?? 0) + 1;
+            if ($_SESSION['login_fails'] >= 5) {
+                $_SESSION['login_lock']  = time() + 60;
+                $_SESSION['login_fails'] = 0;
+            }
+            $error = t('err_login');
         }
     }
 }
 
-$pageTitle = 'EADOX | ' . t('meta.login');
-$navRight  = 'brand';
-$bodyClass = 'page-auth';
-include __DIR__ . '/includes/header.php';
+public_head(t('login_title'), 'login', true, 'page-auth page-login');
 ?>
+<main id="main" class="auth-stage" tabindex="-1">
+    <form class="form-card auth-card" method="post" action="<?= h(url('login.php')) ?>" novalidate>
+        <h1><?= th('login_heading') ?></h1>
+        <?= csrf_field() ?>
 
-<main class="auth photo" style="background-image: url('assets/img/login-bg.jpg')">
-    <div class="form-card auth-card">
-        <h1><?= t_h('login.title') ?></h1>
-
-        <?php if ($notice !== ''): ?>
-            <p class="notice" role="status"><?= h($notice) ?></p>
-        <?php endif; ?>
-        <?php if ($login_error !== ''): ?>
-            <p class="notice notice-error" role="alert"><?= h($login_error) ?></p>
+        <?php if ($error): ?>
+            <p class="form-error" role="alert"><?= h($error) ?></p>
         <?php endif; ?>
 
-        <form method="post" action="login.php">
-            <?= csrf_field() ?>
+        <div class="field">
+            <label for="l-email"><?= th('f_email') ?></label>
+            <input id="l-email" name="email" type="email" autocomplete="email" required
+                   placeholder="example@edu.co" value="<?= h($email) ?>" <?= $error ? '' : 'autofocus' ?>>
+        </div>
 
-            <div class="field">
-                <label for="l-email"><?= t_h('login.email') ?></label>
-                <input id="l-email" name="email" type="email" autocomplete="email" required maxlength="255"
-                       placeholder="<?= t_h('login.email_ph') ?>" value="<?= h($email) ?>">
-            </div>
+        <div class="field">
+            <label for="l-pass"><?= th('f_password') ?></label>
+            <input id="l-pass" name="senha" type="password" autocomplete="current-password" required placeholder="********">
+            <details class="forgot">
+                <summary><?= th('forgot_password') ?></summary>
+                <p><?= th('forgot_hint') ?></p>
+            </details>
+        </div>
 
-            <div class="field">
-                <label for="l-pass"><?= t_h('login.password') ?></label>
-                <input id="l-pass" name="senha" type="password" autocomplete="current-password" required
-                       placeholder="********">
-                <a class="field-link" href="forgot_password.php"><?= t_h('login.forgot') ?></a>
-            </div>
+        <button class="btn btn-solid" type="submit"><?= th('sign_in') ?></button>
 
-            <button class="btn-primary" type="submit"><?= t_h('login.submit') ?></button>
-        </form>
-
-        <p class="auth-switch"><?= t_h('login.no_account') ?> <a href="register.php"><?= t_h('login.create') ?></a></p>
-    </div>
+        <p class="form-alt"><?= th('no_account') ?> <a href="<?= h(url('register.php')) ?>"><?= th('create_one') ?></a></p>
+    </form>
 </main>
-
-<?php include __DIR__ . '/includes/footer.php'; ?>
+<?php public_foot(false); ?>
