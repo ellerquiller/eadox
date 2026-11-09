@@ -32,7 +32,7 @@ uploads/   documentos das justificações (protegidos) e fotografias de perfil
 - **Idioma**: botão PT | ENG (cookie). Textos em `includes/lang/pt.php` e `en.php`; para mudar um texto basta editar a chave nos dois.
 - **Presenças**: o docente regista cada aula (Presente / Atraso / Ausente). Só as aulas registadas contam para a taxa de presença (daí o "58/68").
 - **Justificações**: aluno justifica (texto + PDF/JPG/PNG opcional) → docente aceita/rejeita → o aluno é notificado. Uma rejeitada pode ser justificada de novo.
-- **Registo**: cria sempre um aluno, **sem turma** (a escola atribui-a; será feito na área de administração). Até lá o aluno vê um aviso.
+- **Registo**: cria sempre um aluno. O aluno **escolhe a turma** numa lista no próprio registo e fica logo associado (vê disciplinas, horário e presenças). Se não existirem turmas, fica sem turma e vê um aviso.
 - **Contactos**: o formulário da página inicial guarda em `contactos` (o `mail()` do XAMPP raramente envia).
 
 ## Novidades na base de dados

@@ -130,6 +130,10 @@ function public_foot(bool $withFooter = true): void
 {
     if ($withFooter): ?>
 <footer class="site-footer">
+    <nav class="footer-links" aria-label="<?= th('footer_privacy') ?>">
+        <a href="<?= h(url('rgpd.php')) ?>"><?= th('footer_privacy') ?></a>
+        <a href="<?= h(url('rgpd.php')) ?>#cookies"><?= th('footer_cookies') ?></a>
+    </nav>
     <p>&copy; <?= date('Y') ?> <?= h(SITE_NAME) ?></p>
 </footer>
 <?php endif; ?>
