@@ -55,6 +55,10 @@ if (is_post()) {
         $errors['message'] = t('err_message_long');
     }
 
+    if (input('privacy') !== '1') {
+        $errors['privacy'] = t('err_terms');
+    }
+
     if (!$errors) {
         db_run('INSERT INTO contactos (nome, email, plano, mensagem) VALUES (?, ?, ?, ?)',
                [$old['name'], $old['email'], $old['plan'] ?: null, $old['message']]);
@@ -188,6 +192,15 @@ public_head(t('home_title'), 'home', false, 'page-home');
                         <textarea id="c-message" name="message" rows="5" required maxlength="4000"
                                   <?= isset($errors['message']) ? 'aria-invalid="true" aria-describedby="c-message-err"' : '' ?>><?= h($old['message']) ?></textarea>
                         <?php if (isset($errors['message'])): ?><p class="field-error" id="c-message-err"><?= h($errors['message']) ?></p><?php endif; ?>
+                    </div>
+
+                    <div class="field check">
+                        <input id="c-privacy" name="privacy" type="checkbox" value="1" required
+                               <?= isset($errors['privacy']) ? 'aria-invalid="true" aria-describedby="c-privacy-err"' : '' ?>>
+                        <div>
+                            <label for="c-privacy"><?= t('consent_contact', h(url('rgpd.php'))) ?></label>
+                            <?php if (isset($errors['privacy'])): ?><p class="field-error" id="c-privacy-err"><?= h($errors['privacy']) ?></p><?php endif; ?>
+                        </div>
                     </div>
 
                     <button class="btn btn-light" type="submit"><?= th('send_message') ?></button>

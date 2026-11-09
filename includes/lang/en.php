@@ -272,4 +272,13 @@ return [
     'admin_soon_title' => 'Admin area coming soon',
     'admin_soon_text' => 'The administration pages are still being built.',
     'admin_contacts' => 'Unread contact messages: %d',
+    'footer_privacy' => 'Privacy (GDPR) and Terms',
+    'footer_cookies' => 'Cookies',
+    'legal_title' => 'Privacy (GDPR), Cookies and Terms',
+    'legal_lead' => 'We explain in simple terms what data we collect, why and what rights you have. This is a fictional project.',
+    'legal_updated' => 'Last updated: %s',
+    'legal_toc' => 'Contents',
+    'consent_register' => 'I have read and accept the <a href="%1$s">Terms of Use</a> and the <a href="%1$s">Privacy Policy</a>.',
+    'consent_contact' => 'I have read the <a href="%1$s">Privacy Policy</a> and agree that EADOX processes my data to answer this request.',
+    'err_terms' => 'You must accept the terms and the privacy policy to continue.',
 ];

@@ -31,6 +31,10 @@ if (is_post()) {
         $errors['confirm'] = t('err_password_match');
     }
 
+    if (input('accept_terms') !== '1') {
+        $errors['terms'] = t('err_terms');
+    }
+
     if (!$errors && db_val('SELECT 1 FROM utilizadores WHERE email = ? LIMIT 1', [$old['email']])) {
         $errors['email'] = t('err_email_taken');
     }
@@ -93,6 +97,15 @@ public_head(t('register_title'), 'register', true, 'page-auth page-register');
                    placeholder="<?= h(t('password_placeholder', PASSWORD_MIN)) ?>"
                    <?= isset($errors['confirm']) ? 'aria-invalid="true" aria-describedby="r-pass2-err"' : '' ?>>
             <?php if (isset($errors['confirm'])): ?><p class="field-error" id="r-pass2-err"><?= h($errors['confirm']) ?></p><?php endif; ?>
+        </div>
+
+        <div class="field check">
+            <input id="r-terms" name="accept_terms" type="checkbox" value="1" required
+                   <?= isset($errors['terms']) ? 'aria-invalid="true" aria-describedby="r-terms-err"' : '' ?>>
+            <div>
+                <label for="r-terms"><?= t('consent_register', h(url('rgpd.php'))) ?></label>
+                <?php if (isset($errors['terms'])): ?><p class="field-error" id="r-terms-err"><?= h($errors['terms']) ?></p><?php endif; ?>
+            </div>
         </div>
 
         <button class="btn btn-solid" type="submit"><?= th('create_account') ?></button>

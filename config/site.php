@@ -21,3 +21,10 @@ define('MAX_AVATAR_BYTES', 3 * 1024 * 1024);   // fotografia de perfil
 
 // Palavra-passe: mínimo de caracteres
 define('PASSWORD_MIN', 8);
+
+// ---------------------------------------------------------------------------
+// Dados legais (página RGPD / Termos: rgpd.php). Projeto fictício.
+// ---------------------------------------------------------------------------
+define('LEGAL_NAME',    'EADOX');
+define('LEGAL_EMAIL',   'privacidade@eadox.local');
+define('LEGAL_UPDATED', '2026-11-09');                           // data da última revisão dos textos

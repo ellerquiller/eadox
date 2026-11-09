@@ -265,4 +265,13 @@ return [
     'admin_soon_title' => 'Área de administração em breve',
     'admin_soon_text' => 'As páginas de administração ainda estão a ser construídas.',
     'admin_contacts' => 'Mensagens de contacto por ler: %d',
+    'footer_privacy' => 'Privacidade (RGPD) e Termos',
+    'footer_cookies' => 'Cookies',
+    'legal_title' => 'Privacidade (RGPD), Cookies e Termos',
+    'legal_lead' => 'Explicamos de forma simples que dados recolhemos, porquê e que direitos tem. Este é um projeto fictício.',
+    'legal_updated' => 'Última atualização: %s',
+    'legal_toc' => 'Índice',
+    'consent_register' => 'Li e aceito os <a href="%1$s">Termos de Utilização</a> e a <a href="%1$s">Política de Privacidade</a>.',
+    'consent_contact' => 'Li a <a href="%1$s">Política de Privacidade</a> e aceito que o EADOX trate os meus dados para responder a este pedido.',
+    'err_terms' => 'Tem de aceitar os termos e a política de privacidade para continuar.',
 ];
