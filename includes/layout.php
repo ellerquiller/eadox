@@ -59,7 +59,7 @@ function html_head(string $title, string $css, string $bodyClass = '', string $d
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= h(asset('css/base.css')) ?>">
     <link rel="stylesheet" href="<?= h(asset('css/' . $css)) ?>">
 </head>
@@ -171,7 +171,7 @@ function app_nav(string $perfil): array
 
 function app_head(array $user, string $title, string $active, string $bodyClass = ''): void
 {
-    html_head($title, 'app.css', 'app ' . $bodyClass);
+    html_head($title, 'app.css', 'app ' . ($user['perfil'] === 'docente' ? 'role-docente ' : '') . $bodyClass);
     $notif = notifications_for((int) $user['id'], 10);
     $now = new DateTimeImmutable('now');
     ?>

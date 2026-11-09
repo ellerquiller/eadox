@@ -157,8 +157,8 @@ td.is-today .cal-num { background: var(--navy); color: #fff; padding: 0 6px; bor
 .profile-info dt, .profile-info dd { margin: 0; }
 
 /* ---------- docente ---------- */
-.teacher-grid { display: grid; grid-template-columns: 210px minmax(0, 1fr) 260px; gap: 3px; background: var(--panel-line); border: 3px solid var(--panel-line); align-items: start; }
-.kpi-stack { display: grid; gap: 3px; background: var(--panel-line); }
+.teacher-grid { display: grid; grid-template-columns: 210px minmax(0, 1fr) 260px; gap: 3px; background: var(--panel-line); border: 3px solid var(--panel-line); align-items: stretch; }
+.kpi-stack { display: grid; grid-auto-rows: 1fr; gap: 3px; background: var(--panel-line); }
 .kpi-stack .kpi { min-height: 110px; }
 .teacher-tt .timetable { min-width: 560px; }
 .teacher-tt .timetable thead th { padding: 14px 6px; font-size: .7rem; }
@@ -167,7 +167,7 @@ td.is-today .cal-num { background: var(--navy); color: #fff; padding: 0 6px; bor
 .teacher-tt .timetable tbody tr { height: 64px; }
 .teacher-tt .tt-lesson strong { font-size: .78rem; }
 .teacher-tt .tt-sub { font-size: .72rem; color: #000; }
-.teacher-actions { display: grid; gap: 3px; background: var(--panel-line); }
+.teacher-actions { display: grid; grid-template-rows: auto 1fr; gap: 3px; background: var(--panel-line); }
 .teacher-actions .panel { border: 0; }
 .teacher-actions .btn-block { margin-bottom: 14px; }
 .quick-list a { display: grid; padding: 8px 6px; text-decoration: none; border-bottom: 1px solid var(--panel-line); font-size: .9rem; }
@@ -268,3 +268,6 @@ dialog small { color: var(--muted); display: block; margin-top: 4px; }
     .kpis, .kpi-stack, .teacher-actions { grid-template-columns: 1fr; }
     .clock-date { display: block; margin-left: 0; font-size: .9rem; }
 }
+
+/* ---------- fonte do painel do docente (mudar só aqui) ---------- */
+body.role-docente { --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; }
