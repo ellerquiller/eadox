@@ -179,10 +179,7 @@ function app_head(array $user, string $title, string $active, string $bodyClass 
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-top">
-            <button class="icon-btn nav-toggle" type="button" aria-expanded="true" aria-controls="sidebar"
-                    aria-label="<?= th('menu_close') ?>" data-label-open="<?= th('menu_open') ?>" data-label-close="<?= th('menu_close') ?>">
-                <?= icon('menu', 34) ?>
-            </button>
+            
 
             <div class="bell-wrap">
                 <button class="icon-btn bell" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel"
