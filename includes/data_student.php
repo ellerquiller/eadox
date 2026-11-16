@@ -208,3 +208,28 @@ function student_month(int $alunoId, ?int $turmaId, int $year, int $month): arra
     }
     return $days;
 }
+
+/** Últimos acontecimentos do aluno (faltas, atrasos e decisões de justificação). */
+function student_activity(int $alunoId, int $limit = 5): array
+{
+    $items = [];
+    foreach (db_all(
+        "SELECT f.data_falta, f.tipo, d.nome AS disciplina FROM faltas f
+           JOIN disciplinas d ON d.id = f.disciplina_id
+          WHERE f.aluno_id = ? ORDER BY f.data_falta DESC, f.id DESC LIMIT 6", [$alunoId]) as $f) {
+        $late = $f['tipo'] === 'atraso';
+        $items[] = ['ts' => $f['data_falta'] . ' 23:00', 'dot' => $late ? 'warn' : 'bad',
+            'text' => t($late ? 'act_late' : 'act_absence', $f['disciplina'])];
+    }
+    foreach (db_all(
+        "SELECT j.estado, j.avaliado_em, d.nome AS disciplina FROM justificacoes j
+           JOIN faltas f ON f.id = j.falta_id JOIN disciplinas d ON d.id = f.disciplina_id
+          WHERE j.aluno_id = ? AND j.estado IN ('aprovada','rejeitada') AND j.avaliado_em IS NOT NULL
+          ORDER BY j.avaliado_em DESC LIMIT 4", [$alunoId]) as $j) {
+        $ap = $j['estado'] === 'aprovada';
+        $items[] = ['ts' => $j['avaliado_em'], 'dot' => $ap ? 'ok' : 'bad',
+            'text' => t('act_decided', t($ap ? 'act_decided_approved' : 'act_decided_rejected'), $j['disciplina'])];
+    }
+    usort($items, fn ($a, $b) => strcmp($b['ts'], $a['ts']));
+    return array_slice($items, 0, $limit);
+}

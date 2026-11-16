@@ -291,3 +291,62 @@ function teacher_students(int $docenteId, string $sort = 'recommended', ?int $tu
     usort($rows, $cmp);
     return $rows;
 }
+
+/* ---------------------------------------------------------------
+   Painel / relatórios
+   --------------------------------------------------------------- */
+
+/** Estado de assiduidade: excellent | good | watch | risk | none */
+function att_state(?float $rate): string
+{
+    if ($rate === null) return 'none';
+    if ($rate >= 95) return 'excellent';
+    if ($rate >= 85) return 'good';
+    if ($rate >= 75) return 'watch';
+    return 'risk';
+}
+
+/** Turmas do docente + alunos em risco / a acompanhar + progresso do registo de aulas. */
+function teacher_class_cards(int $docenteId, DateTimeImmutable $now): array
+{
+    $classes = teacher_classes($docenteId);
+    $due = [];
+    foreach (lessons_due($docenteId, $now) as $l) $due[$l['turma']] = ($due[$l['turma']] ?? 0) + 1;
+    $rec = [];
+    foreach (lessons_recorded($docenteId, 5000) as $l) $rec[$l['turma']] = ($rec[$l['turma']] ?? 0) + 1;
+
+    foreach ($classes as &$c) {
+        $c['risk'] = $c['watch'] = 0;
+        foreach (teacher_students($docenteId, 'name', $c['id']) as $s) {
+            $st = att_state($s['rate']);
+            if ($st === 'risk') $c['risk']++;
+            elseif ($st === 'watch') $c['watch']++;
+        }
+        $r = $rec[$c['nome']] ?? 0;
+        $d = $due[$c['nome']] ?? 0;
+        $c['record_pct'] = ($r + $d) > 0 ? ratio($r, $r + $d) : null;
+    }
+    unset($c);
+    return $classes;
+}
+
+/** Últimos acontecimentos do docente (aulas registadas e pedidos de justificação). */
+function teacher_activity(int $docenteId, int $limit = 5): array
+{
+    $items = [];
+    foreach (lessons_recorded($docenteId, 6) as $l) {
+        $items[] = ['ts' => $l['data'] . ' ' . $l['hora_fim'], 'dot' => 'ok',
+            'text' => t('act_recorded', $l['turma'], $l['disciplina']) . ((int) $l['ausentes'] ? ' · ' . t('act_absent_n', (int) $l['ausentes']) : '')];
+    }
+    foreach (teacher_requests($docenteId) as $r) {
+        if ($r['estado'] === 'pendente') {
+            $items[] = ['ts' => $r['created_at'], 'dot' => 'warn', 'text' => t('act_request', $r['aluno'], $r['turma'] ?? '')];
+        } else {
+            $ap = $r['estado'] === 'aprovada';
+            $items[] = ['ts' => $r['avaliado_em'] ?: $r['created_at'], 'dot' => $ap ? 'ok' : 'bad',
+                'text' => t('act_decided', t($ap ? 'act_decided_approved' : 'act_decided_rejected'), $r['aluno'])];
+        }
+    }
+    usort($items, fn ($a, $b) => strcmp($b['ts'], $a['ts']));
+    return array_slice($items, 0, $limit);
+}

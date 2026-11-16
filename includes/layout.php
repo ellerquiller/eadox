@@ -25,6 +25,18 @@ function icon(string $name, int $size = 24): string
         'check'   => '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
         'x'       => '<path d="M6 6l12 12M18 6 6 18"/>',
         'file'    => '<path d="M7 3h7l5 5v13H7zM14 3v5h5"/>',
+        'nav-home' => '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+        'nav-classes' => '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.5-3.4 3-5.4 6-5.4s5.5 2 6 5.4M16 5a3.2 3.2 0 0 1 0 6M18 15c1.8.7 2.8 2.4 3 5"/>',
+        'nav-subjects' => '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6"/>',
+        'nav-schedule' => '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+        'nav-justifications' => '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4"/>',
+        'nav-attendance' => '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+        'nav-requests' => '<path d="M3 13l2.5-8h13L21 13v6H3zM3 13h5l1 2h6l1-2h5"/>',
+        'nav-students' => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4 3.5-6 7-6s6.3 2 7 6"/>',
+        'nav-reports' => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+        'nav-profile' => '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2.3 3.1-3.3 5.5-3.3s4.2 1 5.5 3.3"/>',
+        'warn'    => '<path d="M12 3.5 2.8 19.5h18.4zM12 10v4.5M12 17.2v.1"/>',
+        'clock'   => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         'user'    => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9.5" r="3.2"/><path d="M5.8 18.4c1.5-2.6 3.7-3.9 6.2-3.9s4.7 1.3 6.2 3.9"/>',
     ];
     $p = $paths[$name] ?? '';
@@ -152,12 +164,13 @@ function app_nav(string $perfil): array
 {
     if ($perfil === 'docente') {
         return [
-            ['home',       'docente/index.php',     t('nav_home')],
-            ['classes',    'docente/turmas.php',    t('nav_classes')],
-            ['attendance', 'docente/presencas.php', t('nav_attendance')],
-            ['requests',   'docente/pedidos.php',   t('nav_requests')],
-            ['students',   'docente/alunos.php',    t('nav_students')],
-            ['profile',    'docente/perfil.php',    t('nav_profile')],
+            ['home',       'docente/index.php',      t('nav_home')],
+            ['classes',    'docente/turmas.php',     t('nav_classes')],
+            ['attendance', 'docente/presencas.php',  t('nav_attendance')],
+            ['requests',   'docente/pedidos.php',    t('nav_requests')],
+            ['students',   'docente/alunos.php',     t('nav_students')],
+            ['reports',    'docente/relatorios.php', t('nav_reports')],
+            ['profile',    'docente/perfil.php',     t('nav_profile')],
         ];
     }
     if ($perfil === 'aluno') {
@@ -173,22 +186,71 @@ function app_nav(string $perfil): array
     return [['home', 'admin/index.php', t('nav_home')]];
 }
 
+/** Iniciais do nome (ex.: "Rui Costa" → "RC"). */
+function initials(string $name): string
+{
+    $parts = preg_split('/\s+/u', trim($name)) ?: [];
+    $first = mb_substr($parts[0] ?? '', 0, 1);
+    $last  = count($parts) > 1 ? mb_substr(end($parts), 0, 1) : '';
+    return mb_strtoupper($first . $last);
+}
+
 function app_head(array $user, string $title, string $active, string $bodyClass = ''): void
 {
     html_head($title, 'app.css', 'app ' . ($user['perfil'] === 'docente' ? 'role-docente ' : '') . $bodyClass);
+    echo '<link rel="stylesheet" href="' . h(asset('css/panel.css')) . '">';
     $notif = notifications_for((int) $user['id'], 10);
     $now = new DateTimeImmutable('now');
+    $roleKey = 'role_' . $user['perfil'];
     ?>
 <a class="skip-link" href="#main"><?= th('skip_to_content') ?></a>
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar-top">
-            
+        <a class="brand" href="<?= h(url(home_for($user['perfil']))) ?>"><?= h(SITE_NAME) ?><span>.</span></a>
+        <div class="role-card">
+            <small><?= th($roleKey) ?></small>
+            <strong><?= h($user['nome']) ?></strong>
+        </div>
 
+        <nav class="side-nav" aria-label="<?= th('nav_main') ?>">
+            <ul>
+                <?php foreach (app_nav($user['perfil']) as [$key, $file, $label]): ?>
+                    <li><a href="<?= h(url($file)) ?>"<?= $key === $active ? ' class="is-active" aria-current="page"' : '' ?>>
+                        <?= icon('nav-' . $key, 20) ?><span><?= h($label) ?></span></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+
+        <?= lang_switch() ?>
+
+        <div class="side-user">
+            <span class="user-chip" aria-hidden="true"><?= h(initials($user['nome'])) ?></span>
+            <span class="user-meta"><strong><?= h($user['nome']) ?></strong><small><?= th($roleKey) ?></small></span>
+            <form class="logout-form" method="post" action="<?= h(url('logout.php')) ?>">
+                <?= csrf_field() ?>
+                <button type="submit" class="icon-btn" aria-label="<?= th('nav_logout') ?>" title="<?= th('nav_logout') ?>">
+                    <?= icon('logout', 22) ?>
+                </button>
+            </form>
+        </div>
+        <button class="side-collapse nav-toggle" type="button" aria-controls="sidebar" aria-label="<?= th('menu_close') ?>" data-label-open="<?= th('menu_close') ?>" data-label-close="<?= th('menu_close') ?>"><?= icon('left', 16) ?><span><?= th('collapse') ?></span></button>
+    </aside>
+    <div class="sidebar-scrim" data-scrim hidden></div>
+
+    <div class="app-content">
+        <button class="icon-btn nav-fab" type="button" aria-label="<?= th('menu_open') ?>" aria-controls="sidebar" hidden>
+            <?= icon('menu', 30) ?>
+        </button>
+        <div class="topbar">
+            <p class="top-title"><?= h($title) ?></p>
+            <p class="clock">
+                <time id="clock-time" datetime="<?= h($now->format('c')) ?>"><?= h($now->format('H:i')) ?></time>
+                <span class="clock-date"><?= date_long_html($now) ?></span>
+            </p>
             <div class="bell-wrap">
                 <button class="icon-btn bell" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel"
                         aria-label="<?= th('notif_title') ?><?= $notif['unread'] ? ' (' . th('notif_unread_n', $notif['unread']) . ')' : '' ?>">
-                    <?= icon('bell', 30) ?>
+                    <?= icon('bell', 24) ?>
                     <span class="bell-badge" data-count="<?= (int) $notif['unread'] ?>"<?= $notif['unread'] ? '' : ' hidden' ?>><?= (int) $notif['unread'] ?></span>
                 </button>
 
@@ -211,36 +273,6 @@ function app_head(array $user, string $title, string $active, string $bodyClass 
                     <?php endif; ?>
                 </div>
             </div>
-        </div>
-
-        <?= lang_switch() ?>
-
-        <nav class="side-nav" aria-label="<?= th('nav_main') ?>">
-            <ul>
-                <?php foreach (app_nav($user['perfil']) as [$key, $file, $label]): ?>
-                    <li><a href="<?= h(url($file)) ?>"<?= $key === $active ? ' class="is-active" aria-current="page"' : '' ?>><?= h($label) ?></a></li>
-                <?php endforeach; ?>
-            </ul>
-        </nav>
-
-        <form class="logout-form" method="post" action="<?= h(url('logout.php')) ?>">
-            <?= csrf_field() ?>
-            <button type="submit" class="icon-btn" aria-label="<?= th('nav_logout') ?>" title="<?= th('nav_logout') ?>">
-                <?= icon('logout', 40) ?>
-            </button>
-        </form>
-    </aside>
-    <div class="sidebar-scrim" data-scrim hidden></div>
-
-    <div class="app-content">
-        <button class="icon-btn nav-fab" type="button" aria-label="<?= th('menu_open') ?>" aria-controls="sidebar" hidden>
-            <?= icon('menu', 30) ?>
-        </button>
-        <div class="topbar">
-            <p class="clock">
-                <time id="clock-time" datetime="<?= h($now->format('c')) ?>"><?= h($now->format('H:i')) ?></time>
-                <span class="clock-date"><?= date_long_html($now) ?></span>
-            </p>
         </div>
         <main id="main" class="page" tabindex="-1">
 <?php
