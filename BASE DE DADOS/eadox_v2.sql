@@ -15,11 +15,14 @@
 --   utilizadores.foto -> fotografia de perfil
 --   alunos.turma_id   -> passou a aceitar NULL (aluno acabado de se registar,
 --                        ainda sem turma atribuída pela escola)
+--   pedidos_registo   -> registos de alunos à espera de aprovação de um docente
+--                        (a conta só é criada quando o docente aceita)
 -- =========================================================
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS pedidos_registo;
 DROP TABLE IF EXISTS diretores;
 DROP TABLE IF EXISTS contactos;
 DROP TABLE IF EXISTS notificacoes;
@@ -101,6 +104,25 @@ CREATE TABLE turmas (
     CONSTRAINT uq_turmas_nome_ano UNIQUE (nome, ano_letivo),
     CONSTRAINT fk_turmas_diretor FOREIGN KEY (diretor_id) REFERENCES docentes (id)
         ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- PEDIDOS DE REGISTO  (novo)
+-- O aluno regista-se e fica aqui à espera; a conta em
+-- utilizadores/alunos só é criada quando um docente da turma aceita.
+-- ---------------------------------------------------------
+CREATE TABLE pedidos_registo (
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nome           VARCHAR(150) NOT NULL,
+    email          VARCHAR(255) NOT NULL,
+    password_hash  VARCHAR(255) NOT NULL,
+    turma_id       BIGINT UNSIGNED NOT NULL,
+    created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_pedidos_registo PRIMARY KEY (id),
+    CONSTRAINT uq_pedidos_registo_email UNIQUE (email),
+    CONSTRAINT fk_pedidos_registo_turma FOREIGN KEY (turma_id) REFERENCES turmas (id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    INDEX idx_pedidos_registo_turma (turma_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------
@@ -306,6 +328,10 @@ INSERT INTO `alunos` (`id`, `utilizador_id`, `numero_aluno`, `data_nascimento`, 
 (4, 8, 'A2026004', '2009-05-09', 2),
 (5, 9, 'A2026005', '2009-09-30', 2),
 (6, 10, 'A2026006', '2009-12-17', 2);
+
+-- Pedido de registo pendente (exemplo): um docente da turma tem de o aceitar
+INSERT INTO `pedidos_registo` (`id`, `nome`, `email`, `password_hash`, `turma_id`) VALUES
+(1, 'Leonor Gomes', 'leonor.gomes@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 1);
 
 INSERT INTO `disciplinas` (`id`, `nome`, `codigo`, `turma_id`, `docente_id`) VALUES
 (1, 'Matemática A', 'MAT-10A', 1, 1),

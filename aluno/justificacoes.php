@@ -118,7 +118,7 @@ app_head($user, t('nav_justifications'), 'justifications', 'page-justifications'
         </div>
         <div class="field">
             <label for="j-doc"><?= th('attach_document') ?></label>
-            <input id="j-doc" name="documento" type="file" accept="application/pdf,image/jpeg,image/png">
+            <input id="j-doc" name="documento" type="file" accept="application/pdf" required>
             <small><?= th('attach_hint') ?></small>
         </div>
         <div class="dialog-actions">

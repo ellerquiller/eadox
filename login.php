@@ -39,12 +39,18 @@ if (is_post()) {
             $row = db_row('SELECT perfil FROM utilizadores WHERE id = ?', [$user['id']]);
             redirect(home_for($row['perfil']));
         } else {
-            $_SESSION['login_fails'] = (int) ($_SESSION['login_fails'] ?? 0) + 1;
-            if ($_SESSION['login_fails'] >= 5) {
-                $_SESSION['login_lock']  = time() + 60;
-                $_SESSION['login_fails'] = 0;
+            // Registo ainda à espera de aprovação de um docente
+            $pending = db_row('SELECT password_hash FROM pedidos_registo WHERE email = ? LIMIT 1', [$email]);
+            if ($pending && password_verify($password, $pending['password_hash'])) {
+                $error = t('err_registration_pending');
+            } else {
+                $_SESSION['login_fails'] = (int) ($_SESSION['login_fails'] ?? 0) + 1;
+                if ($_SESSION['login_fails'] >= 5) {
+                    $_SESSION['login_lock']  = time() + 60;
+                    $_SESSION['login_fails'] = 0;
+                }
+                $error = t('err_login');
             }
-            $error = t('err_login');
         }
     }
 }

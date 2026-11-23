@@ -6,15 +6,58 @@ $user = require_role('docente');
 $ctx  = teacher_ctx($user);
 $did  = (int) $ctx['docente_id'];
 
+// Aprovação/recusa de novos alunos que pediram para entrar numa turma do docente
+if (is_post()) {
+    if (!csrf_ok()) {
+        flash('error', t('err_session_expired'));
+    } else {
+        $decision = input('decision');
+        if (in_array($decision, ['accept', 'reject'], true)
+            && decide_registration($did, (int) input('id'), $decision === 'accept')) {
+            flash('success', t($decision === 'accept' ? 'flash_registration_accepted' : 'flash_registration_rejected'));
+        } else {
+            flash('error', t('err_registration_invalid'));
+        }
+    }
+    redirect('docente/alunos.php');
+}
+
 $sort = input('sort', 'recommended', 'get');
 if (!in_array($sort, ['recommended', 'best', 'name', 'class'], true)) $sort = 'recommended';
 $turma = (int) input('turma', '0', 'get') ?: null;
 $students = teacher_students($did, $sort, $turma);
 $classes = teacher_classes($did);
+$regs = teacher_registration_requests($did);
 
 app_head($user, t('nav_students'), 'students', 'page-students');
 ?>
 <h1><?= th('my_students') ?></h1>
+
+<?php if ($regs): ?>
+<section class="card block-gap" aria-labelledby="reg-title">
+    <div class="sec-head">
+        <h2 id="reg-title"><?= th('reg_requests_title') ?> (<?= count($regs) ?>)</h2>
+    </div>
+    <p class="muted"><?= th('reg_requests_sub') ?></p>
+    <ul class="row-cards block-gap-sm">
+        <?php foreach ($regs as $r): ?>
+            <li class="row-card">
+                <span class="user-chip" aria-hidden="true"><?= h(initials($r['nome'])) ?></span>
+                <span class="rc-main">
+                    <strong><?= h($r['nome']) ?></strong>
+                    <small><?= h($r['email']) ?> · <?= h($r['turma']) ?> · <?= h(date_dmy($r['created_at'])) ?></small>
+                </span>
+                <form method="post" class="inline-form">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                    <button class="btn btn-small" name="decision" value="accept"><?= th('accept') ?></button>
+                    <button class="btn btn-small btn-alt" name="decision" value="reject"><?= th('reject') ?></button>
+                </form>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
 
 <form class="sort-bar" method="get">
     <?php if ($turma): ?><input type="hidden" name="turma" value="<?= (int) $turma ?>"><?php endif; ?>

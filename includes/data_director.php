@@ -308,3 +308,164 @@ function director_activity(int $limit = 5): array
     usort($items, fn ($a, $b) => strcmp($b['ts'], $a['ts']));
     return array_slice($items, 0, $limit);
 }
+
+/* ---------------------------------------------------------------
+   Gestão de contas (docentes, alunos e diretores) — só a direção
+   --------------------------------------------------------------- */
+
+/** Contas com perfil de direção. */
+function director_team(): array
+{
+    return db_all(
+        'SELECT d.id AS diretor_id, d.numero_funcionario, d.escola,
+                u.id AS utilizador_id, u.nome, u.email, u.foto
+           FROM diretores d
+           JOIN utilizadores u ON u.id = d.utilizador_id
+          WHERE d.ativo = 1
+          ORDER BY u.nome'
+    );
+}
+
+/** Uma conta de direção (ou null). */
+function director_account(int $diretorId): ?array
+{
+    $row = db_row(
+        'SELECT d.id AS diretor_id, d.utilizador_id, d.numero_funcionario, d.escola,
+                u.nome, u.email, u.foto
+           FROM diretores d
+           JOIN utilizadores u ON u.id = d.utilizador_id
+          WHERE d.id = ? AND d.ativo = 1 LIMIT 1',
+        [$diretorId]
+    );
+    return $row ?: null;
+}
+
+/** Cria um docente (só a direção pode fazê-lo). Devolve null ou a chave de erro. */
+function director_create_teacher(string $nome, string $email, string $password, string $numero, ?string $especialidade): ?string
+{
+    if (db_val('SELECT 1 FROM utilizadores WHERE email = ? LIMIT 1', [$email])) return 'err_email_taken';
+    if (db_val('SELECT 1 FROM docentes WHERE numero_mecanografico = ? LIMIT 1', [$numero])) return 'err_teacher_number_taken';
+
+    db_transaction(function () use ($nome, $email, $password, $numero, $especialidade) {
+        db_run("INSERT INTO utilizadores (nome, email, password_hash, perfil, estado) VALUES (?, ?, ?, 'docente', 'ativo')",
+               [$nome, $email, password_hash($password, PASSWORD_DEFAULT)]);
+        $uid = db_last_id();
+        db_run('INSERT INTO docentes (utilizador_id, numero_mecanografico, especialidade, ativo) VALUES (?, ?, ?, 1)',
+               [$uid, $numero, $especialidade]);
+    });
+    return null;
+}
+
+/** Atualiza a conta de um aluno. Devolve null ou a chave de erro. */
+function director_update_student(int $alunoId, string $nome, string $email, string $numero, ?int $turmaId): ?string
+{
+    $row = db_row('SELECT utilizador_id FROM alunos WHERE id = ? LIMIT 1', [$alunoId]);
+    if (!$row) return 'err_not_found';
+    $uid = (int) $row['utilizador_id'];
+
+    if (db_val('SELECT 1 FROM utilizadores WHERE email = ? AND id <> ? LIMIT 1', [$email, $uid])) {
+        return 'err_email_taken';
+    }
+    if (db_val('SELECT 1 FROM alunos WHERE numero_aluno = ? AND id <> ? LIMIT 1', [$numero, $alunoId])) {
+        return 'err_student_number_taken';
+    }
+
+    db_transaction(function () use ($alunoId, $uid, $nome, $email, $numero, $turmaId) {
+        db_run('UPDATE utilizadores SET nome = ?, email = ? WHERE id = ?', [$nome, $email, $uid]);
+        db_run('UPDATE alunos SET numero_aluno = ?, turma_id = ? WHERE id = ?', [$numero, $turmaId, $alunoId]);
+    });
+    return null;
+}
+
+/** Apaga a conta de um aluno e os dados associados. Devolve null ou a chave de erro. */
+function director_delete_student(int $alunoId): ?string
+{
+    $row = db_row(
+        'SELECT a.utilizador_id, u.foto
+           FROM alunos a JOIN utilizadores u ON u.id = a.utilizador_id
+          WHERE a.id = ? LIMIT 1',
+        [$alunoId]
+    );
+    if (!$row) return 'err_not_found';
+
+    $docs = array_column(db_all(
+        'SELECT documento_url FROM justificacoes WHERE aluno_id = ? AND documento_url IS NOT NULL',
+        [$alunoId]
+    ), 'documento_url');
+
+    db_transaction(function () use ($alunoId, $row) {
+        db_run('DELETE FROM justificacoes WHERE aluno_id = ?', [$alunoId]);
+        db_run('DELETE FROM faltas WHERE aluno_id = ?', [$alunoId]);
+        db_run('DELETE FROM notificacoes WHERE utilizador_id = ?', [$row['utilizador_id']]);
+        db_run('DELETE FROM alunos WHERE id = ?', [$alunoId]);
+        db_run('DELETE FROM utilizadores WHERE id = ?', [$row['utilizador_id']]);
+    });
+
+    director_unlink_uploads($docs, 'uploads/justificacoes');
+    director_unlink_avatar($row['foto']);
+    return null;
+}
+
+/** Atualiza a conta de um diretor (palavra-passe vazia = manter). */
+function director_update_director(int $diretorId, string $nome, string $email, string $numero, ?string $escola, string $password = ''): ?string
+{
+    $row = db_row('SELECT utilizador_id FROM diretores WHERE id = ? AND ativo = 1 LIMIT 1', [$diretorId]);
+    if (!$row) return 'err_not_found';
+    $uid = (int) $row['utilizador_id'];
+
+    if (db_val('SELECT 1 FROM utilizadores WHERE email = ? AND id <> ? LIMIT 1', [$email, $uid])) {
+        return 'err_email_taken';
+    }
+    if (db_val('SELECT 1 FROM diretores WHERE numero_funcionario = ? AND id <> ? LIMIT 1', [$numero, $diretorId])) {
+        return 'err_director_number_taken';
+    }
+
+    db_transaction(function () use ($diretorId, $uid, $nome, $email, $numero, $escola, $password) {
+        db_run('UPDATE utilizadores SET nome = ?, email = ? WHERE id = ?', [$nome, $email, $uid]);
+        if ($password !== '') {
+            db_run('UPDATE utilizadores SET password_hash = ? WHERE id = ?',
+                   [password_hash($password, PASSWORD_DEFAULT), $uid]);
+        }
+        db_run('UPDATE diretores SET numero_funcionario = ?, escola = ? WHERE id = ?', [$numero, $escola, $diretorId]);
+    });
+    return null;
+}
+
+/** Apaga a conta de um diretor (nunca a própria nem a última). */
+function director_delete_director(array $user, int $diretorId): ?string
+{
+    $row = director_account($diretorId);
+    if (!$row) return 'err_not_found';
+    if ((int) $row['utilizador_id'] === (int) $user['id']) return 'err_cannot_delete_self';
+
+    $others = (int) db_val('SELECT COUNT(*) FROM diretores WHERE ativo = 1 AND id <> ?', [$diretorId], 0);
+    if ($others < 1) return 'err_last_director';
+
+    db_transaction(function () use ($diretorId, $row) {
+        db_run('DELETE FROM diretores WHERE id = ?', [$diretorId]);
+        db_run('DELETE FROM notificacoes WHERE utilizador_id = ?', [$row['utilizador_id']]);
+        db_run('DELETE FROM utilizadores WHERE id = ?', [$row['utilizador_id']]);
+    });
+    director_unlink_avatar($row['foto']);
+    return null;
+}
+
+/** Apaga ficheiros de uploads/ validando que estão dentro da pasta indicada. */
+function director_unlink_uploads(array $paths, string $folder): void
+{
+    $base = realpath(ROOT . '/' . $folder);
+    if (!$base) return;
+    foreach ($paths as $p) {
+        $path = realpath(ROOT . '/' . $p);
+        if ($path && strncmp($path, $base . DIRECTORY_SEPARATOR, strlen($base) + 1) === 0 && is_file($path)) {
+            @unlink($path);
+        }
+    }
+}
+
+function director_unlink_avatar(?string $name): void
+{
+    if ($name && preg_match('/^[A-Za-z0-9._-]+$/', $name)) {
+        @unlink(ROOT . '/uploads/avatars/' . $name);
+    }
+}

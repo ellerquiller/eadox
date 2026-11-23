@@ -16,7 +16,7 @@ define('TERM_START', '2026-09-14');
 define('LESSON_LOOKBACK_DAYS', 14);
 
 // Tamanho máximo dos ficheiros enviados (bytes)
-define('MAX_DOC_BYTES',    5 * 1024 * 1024);   // justificações (PDF/JPG/PNG)
+define('MAX_DOC_BYTES',    5 * 1024 * 1024);   // justificações (PDF)
 define('MAX_AVATAR_BYTES', 3 * 1024 * 1024);   // fotografia de perfil
 
 // Palavra-passe: mínimo de caracteres

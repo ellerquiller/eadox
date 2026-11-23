@@ -34,6 +34,7 @@ function icon(string $name, int $size = 24): string
         'nav-requests' => '<path d="M3 13l2.5-8h13L21 13v6H3zM3 13h5l1 2h6l1-2h5"/>',
         'nav-students' => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4 3.5-6 7-6s6.3 2 7 6"/>',
         'nav-teachers' => '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 21h8M8 9h4M8 12h7"/>',
+        'nav-directors' => '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
         'nav-reports' => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'nav-profile' => '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2.3 3.1-3.3 5.5-3.3s4.2 1 5.5 3.3"/>',
         'warn'    => '<path d="M12 3.5 2.8 19.5h18.4zM12 10v4.5M12 17.2v.1"/>',
@@ -180,6 +181,7 @@ function app_nav(string $perfil): array
             ['classes',        'diretor/turmas.php',        t('nav_all_classes')],
             ['students',       'diretor/alunos.php',        t('nav_students')],
             ['teachers',       'diretor/docentes.php',      t('nav_teachers')],
+            ['directors',      'diretor/diretores.php',     t('nav_directors')],
             ['justifications', 'diretor/justificacoes.php', t('nav_justifications')],
             ['profile',        'diretor/perfil.php',        t('nav_profile')],
         ];
@@ -249,7 +251,6 @@ function app_head(array $user, string $title, string $active, string $bodyClass 
                 </button>
             </form>
         </div>
-        <button class="side-collapse nav-toggle" type="button" aria-controls="sidebar" aria-label="<?= th('menu_close') ?>" data-label-open="<?= th('menu_close') ?>" data-label-close="<?= th('menu_close') ?>"><?= icon('left', 16) ?><span><?= th('collapse') ?></span></button>
     </aside>
     <div class="sidebar-scrim" data-scrim hidden></div>
 

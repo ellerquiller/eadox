@@ -1,6 +1,6 @@
 <?php
 /**
- * Envio de ficheiros: justificações (PDF/JPG/PNG) e fotografias de perfil.
+ * Envio de ficheiros: justificações (PDF obrigatório) e fotografias de perfil.
  * Os ficheiros ficam em uploads/ com nomes aleatórios; o conteúdo é verificado
  * pelo tipo real (finfo), não pela extensão enviada.
  */
@@ -13,7 +13,7 @@ declare(strict_types=1);
 function save_justification_document(array $file): array
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-        return [null, null];                                  // o documento é opcional
+        return [null, 'err_file_required'];                   // o documento é obrigatório
     }
     if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
         return [null, in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'err_file_big' : 'err_file_upload'];
@@ -22,11 +22,10 @@ function save_justification_document(array $file): array
         return [null, 'err_file_big'];
     }
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-    $ext = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'][$mime] ?? null;
-    if (!$ext) {
+    if ($mime !== 'application/pdf') {
         return [null, 'err_file_type'];
     }
-    $name = bin2hex(random_bytes(16)) . '.' . $ext;
+    $name = bin2hex(random_bytes(16)) . '.pdf';
     $dest = ROOT . '/uploads/justificacoes/' . $name;
     if (!move_uploaded_file($file['tmp_name'], $dest)) {
         return [null, 'err_file_upload'];

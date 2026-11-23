@@ -5,6 +5,7 @@ if ($u = auth_user()) {
     redirect(home_for($u['perfil']));
 }
 
+$sent = input('enviado', '', 'get') === '1';
 $errors = [];
 $old = ['name' => '', 'email' => '', 'class' => ''];
 
@@ -28,8 +29,10 @@ if (is_post()) {
     if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($old['email']) > 255) {
         $errors['email'] = t('err_email');
     }
-    // A turma é obrigatória (se existirem turmas) e tem de ser uma turma válida
-    if ($classes && !in_array((int) $old['class'], $classIds, true)) {
+    // A turma é obrigatória: são os docentes dessa turma que aprovam a entrada.
+    if (!$classes) {
+        $errors['form'] = t('err_no_classes');
+    } elseif (!in_array((int) $old['class'], $classIds, true)) {
         $errors['class'] = t('err_class');
     }
     if (mb_strlen($password) < PASSWORD_MIN) {
@@ -47,32 +50,28 @@ if (is_post()) {
     if (!$errors && db_val('SELECT 1 FROM utilizadores WHERE email = ? LIMIT 1', [$old['email']])) {
         $errors['email'] = t('err_email_taken');
     }
+    if (!$errors && db_val('SELECT 1 FROM pedidos_registo WHERE email = ? LIMIT 1', [$old['email']])) {
+        $errors['email'] = t('err_email_pending');
+    }
 
     if (!$errors) {
-        $turmaId = $classes ? (int) $old['class'] : null;
-        $userId = db_transaction(function () use ($old, $password, $turmaId) {
-            // Novos registos são sempre alunos. Docentes e administradores são criados pela escola.
-            db_run("INSERT INTO utilizadores (nome, email, password_hash, perfil, estado) VALUES (?, ?, ?, 'aluno', 'ativo')",
-                   [$old['name'], $old['email'], password_hash($password, PASSWORD_DEFAULT)]);
-            $id = db_last_id();
-            // O aluno fica associado à turma que escolheu no registo
-            db_run('INSERT INTO alunos (utilizador_id, numero_aluno, turma_id) VALUES (?, ?, ?)',
-                   [$id, 'A' . date('Y') . str_pad((string) $id, 4, '0', STR_PAD_LEFT), $turmaId]);
-            return $id;
-        });
-        login_user(['id' => $userId]);
-        $className = '';
-        foreach ($classes as $c) {
-            if ((int) $c['id'] === $turmaId) { $className = $c['nome']; }
-        }
-        flash('success', $className !== '' ? t('flash_welcome_class', $className) : t('flash_welcome_new'));
-        redirect('aluno/index.php');
+        // O pedido fica pendente: só é criada a conta quando um docente da turma aceitar.
+        db_run('INSERT INTO pedidos_registo (nome, email, password_hash, turma_id) VALUES (?, ?, ?, ?)',
+               [$old['name'], $old['email'], password_hash($password, PASSWORD_DEFAULT), (int) $old['class']]);
+        redirect('register.php?enviado=1');
     }
 }
 
 public_head(t('register_title'), 'register', true, 'page-auth page-register');
 ?>
 <main id="main" class="auth-stage" tabindex="-1">
+    <?php if ($sent): ?>
+    <div class="form-card auth-card">
+        <h1><?= th('reg_sent_title') ?></h1>
+        <p><?= th('reg_sent_text') ?></p>
+        <a class="btn btn-solid" href="<?= h(url('login.php')) ?>"><?= th('sign_in_link') ?></a>
+    </div>
+    <?php else: ?>
     <form class="form-card auth-card" method="post" action="<?= h(url('register.php')) ?>" novalidate>
         <h1 class="sr-only"><?= th('register_title') ?></h1>
         <?= csrf_field() ?>
@@ -138,9 +137,10 @@ public_head(t('register_title'), 'register', true, 'page-auth page-register');
             </div>
         </div>
 
-        <button class="btn btn-solid" type="submit"><?= th('create_account') ?></button>
+        <button class="btn btn-solid" type="submit"<?= $classes ? '' : ' disabled' ?>><?= th('create_account') ?></button>
 
         <p class="form-alt"><?= th('have_account') ?> <a href="<?= h(url('login.php')) ?>"><?= th('sign_in_link') ?></a></p>
     </form>
+    <?php endif; ?>
 </main>
 <?php public_foot(false); ?>
