@@ -15,6 +15,7 @@ A área de administração ainda é uma página provisória (`admin/index.php`).
 |---|---|
 | Aluno | joao.santos@aluno.pt (e beatriz.lopes, tiago.pereira, ines.rodrigues, miguel.alves, sofia.martins) |
 | Docente | rui.costa@escola.pt · marta.silva@escola.pt · carlos.mendes@escola.pt |
+| Diretor | jane.patterson@escola.pt |
 | Admin | admin@escola.pt |
 
 ## Estrutura
@@ -22,6 +23,7 @@ A área de administração ainda é uma página provisória (`admin/index.php`).
 index.php  planos.php  login.php  register.php  logout.php  dashboard.php  documento.php
 aluno/     index, disciplinas, horario, justificacoes, presencas, perfil
 docente/   index, turmas, presencas, pedidos, alunos, aluno (detalhe), perfil
+diretor/   index, turmas, turma (detalhe), alunos, aluno (detalhe), docentes, justificacoes, perfil
 admin/     index (provisório)          api/notificacoes.php
 includes/  bootstrap, auth, layout, lang (+ lang/pt.php, lang/en.php), data_*.php, uploads, timetable
 assets/    css (base, public, app) · js/main.js · img
@@ -36,7 +38,8 @@ uploads/   documentos das justificações (protegidos) e fotografias de perfil
 - **Contactos**: o formulário da página inicial guarda em `contactos` (o `mail()` do XAMPP raramente envia).
 
 ## Novidades na base de dados
-Tabelas novas: `horarios`, `aulas_registadas`, `contactos`. Colunas novas: `faltas.horario_id`, `turmas.curso`, `utilizadores.foto`;
+Tabelas novas: `horarios`, `aulas_registadas`, `contactos`, `diretores`
+(perfil `diretor`; para bases já criadas há a migração `BASE DE DADOS/diretor.sql`). Colunas novas: `faltas.horario_id`, `turmas.curso`, `utilizadores.foto`;
 `alunos.turma_id` passou a aceitar NULL. Os dados de demonstração foram regenerados (horário, aulas e faltas coerentes).
 
 ## Segurança

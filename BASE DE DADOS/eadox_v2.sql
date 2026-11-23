@@ -20,6 +20,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS diretores;
 DROP TABLE IF EXISTS contactos;
 DROP TABLE IF EXISTS notificacoes;
 DROP TABLE IF EXISTS justificacoes;
@@ -50,7 +51,7 @@ CREATE TABLE utilizadores (
     created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_utilizadores PRIMARY KEY (id),
     CONSTRAINT uq_utilizadores_email UNIQUE (email),
-    CONSTRAINT ck_utilizadores_perfil CHECK (perfil IN ('administrador', 'docente', 'aluno', 'funcionario')),
+    CONSTRAINT ck_utilizadores_perfil CHECK (perfil IN ('administrador', 'diretor', 'docente', 'aluno', 'funcionario')),
     CONSTRAINT ck_utilizadores_estado CHECK (estado IN ('ativo', 'inativo', 'bloqueado'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -67,6 +68,22 @@ CREATE TABLE docentes (
     CONSTRAINT uq_docentes_utilizador UNIQUE (utilizador_id),
     CONSTRAINT uq_docentes_numero UNIQUE (numero_mecanografico),
     CONSTRAINT fk_docentes_utilizador FOREIGN KEY (utilizador_id) REFERENCES utilizadores (id)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- DIREÇÃO (perfil diretor)
+-- ---------------------------------------------------------
+CREATE TABLE diretores (
+    id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    utilizador_id       BIGINT UNSIGNED NOT NULL,
+    numero_funcionario  VARCHAR(50) NOT NULL,
+    escola              VARCHAR(150) NULL,
+    ativo               BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_diretores PRIMARY KEY (id),
+    CONSTRAINT uq_diretores_utilizador UNIQUE (utilizador_id),
+    CONSTRAINT uq_diretores_numero UNIQUE (numero_funcionario),
+    CONSTRAINT fk_diretores_utilizador FOREIGN KEY (utilizador_id) REFERENCES utilizadores (id)
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -267,12 +284,16 @@ INSERT INTO `utilizadores` (`id`, `nome`, `email`, `password_hash`, `perfil`, `e
 (7, 'Tiago Pereira', 'tiago.pereira@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo'),
 (8, 'Inês Rodrigues', 'ines.rodrigues@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo'),
 (9, 'Miguel Alves', 'miguel.alves@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo'),
-(10, 'Sofia Martins', 'sofia.martins@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo');
+(10, 'Sofia Martins', 'sofia.martins@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo'),
+(11, 'Jane Patterson', 'jane.patterson@escola.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'diretor', 'ativo');
 
 INSERT INTO `docentes` (`id`, `utilizador_id`, `numero_mecanografico`, `especialidade`, `ativo`) VALUES
 (1, 2, 'D001', 'Matemática', 1),
 (2, 3, 'D002', 'Português e Inglês', 1),
 (3, 4, 'D003', 'Informática', 1);
+
+INSERT INTO `diretores` (`id`, `utilizador_id`, `numero_funcionario`, `escola`, `ativo`) VALUES
+(1, 11, '10001', 'Escola Secundária de Namur', 1);
 
 INSERT INTO `turmas` (`id`, `nome`, `ano_letivo`, `diretor_id`, `curso`) VALUES
 (1, '10.º A', '2026/2027', 1, 'Informática'),

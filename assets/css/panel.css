@@ -134,3 +134,8 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,53
     .app-shell { display: block; } body.app { background: #fff; }
     .card { box-shadow: none; }
 }
+
+/* ---------- direção ---------- */
+.block-gap { margin-top: 24px; }
+.block-gap-sm { margin-top: 14px; }
+.school-line { color: var(--muted); font-size: .9rem; }

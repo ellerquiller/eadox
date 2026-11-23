@@ -1,7 +1,7 @@
 <?php
 /**
  * Abre o documento anexado a uma justificação.
- * Só o aluno que o enviou, o docente da disciplina e a administração podem vê-lo.
+ * Só o aluno que o enviou, o docente da disciplina, a direção e a administração podem vê-lo.
  */
 require __DIR__ . '/includes/bootstrap.php';
 
@@ -21,7 +21,7 @@ $j = $id ? db_row(
       WHERE j.id = ?', [$id]) : null;
 
 $allowed = $j && (
-    in_array($user['perfil'], ['administrador', 'funcionario'], true)
+    in_array($user['perfil'], ['administrador', 'funcionario', 'diretor'], true)
     || (int) $j['aluno_user'] === (int) $user['id']
     || (int) $j['docente_user'] === (int) $user['id']
 );

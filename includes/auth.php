@@ -10,6 +10,7 @@ function home_for(string $perfil): string
     return match ($perfil) {
         'aluno'   => 'aluno/index.php',
         'docente' => 'docente/index.php',
+        'diretor' => 'diretor/index.php',
         default   => 'admin/index.php',      // administrador, funcionario
     };
 }
