@@ -1,8 +1,8 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
-require ROOT . '/includes/data_student.php';
-require ROOT . '/includes/data_teacher.php';
-require ROOT . '/includes/panel_ui.php';
+require_once ROOT . '/includes/data_student.php';
+require_once ROOT . '/includes/data_teacher.php';
+require_once ROOT . '/includes/panel_ui.php';
 
 $user = require_role('aluno');
 $ctx  = student_ctx($user);

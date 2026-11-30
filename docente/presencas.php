@@ -1,8 +1,8 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
-require ROOT . '/includes/data_teacher.php';
+require_once ROOT . '/includes/data_teacher.php';
 
-$user = require_role('docente');
+$user = require_staff();
 $ctx  = teacher_ctx($user);
 $did  = (int) $ctx['docente_id'];
 $now  = new DateTimeImmutable('now');

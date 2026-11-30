@@ -1,9 +1,9 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
-require ROOT . '/includes/data_teacher.php';
-require ROOT . '/includes/panel_ui.php';
+require_once ROOT . '/includes/data_teacher.php';
+require_once ROOT . '/includes/panel_ui.php';
 
-$user = require_role('docente');
+$user = require_staff();
 $ctx  = teacher_ctx($user);
 $did  = (int) $ctx['docente_id'];
 $classes = teacher_classes($did);

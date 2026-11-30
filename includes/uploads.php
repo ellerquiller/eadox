@@ -5,15 +5,18 @@
  * pelo tipo real (finfo), não pela extensão enviada.
  */
 declare(strict_types=1);
+if (defined('EADOX_UPLOADS')) { return; }
+define('EADOX_UPLOADS', true);
 
 /**
- * Guarda o documento de uma justificação.
+ * Guarda o documento de uma justificação (PDF).
+ * Com $required = false, a ausência de ficheiro é aceite (usado na edição).
  * @return array{0: ?string, 1: ?string}  [caminho relativo | null, chave de erro | null]
  */
-function save_justification_document(array $file): array
+function save_justification_document(array $file, bool $required = true): array
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-        return [null, 'err_file_required'];                   // o documento é obrigatório
+        return [null, $required ? 'err_file_required' : null];  // o documento é obrigatório no pedido
     }
     if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
         return [null, in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'err_file_big' : 'err_file_upload'];
@@ -31,6 +34,17 @@ function save_justification_document(array $file): array
         return [null, 'err_file_upload'];
     }
     return ['uploads/justificacoes/' . $name, null];
+}
+
+/** Apaga um documento de justificação dentro de uploads/justificacoes. */
+function delete_justification_file(?string $path): void
+{
+    if (!$path) return;
+    $base = realpath(ROOT . '/uploads/justificacoes');
+    $file = realpath(ROOT . '/' . $path);
+    if ($base && $file && strncmp($file, $base . DIRECTORY_SEPARATOR, strlen($base) + 1) === 0 && is_file($file)) {
+        @unlink($file);
+    }
 }
 
 /**

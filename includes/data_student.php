@@ -10,6 +10,8 @@
  *                      (inclui as rejeitadas, que o aluno pode voltar a justificar)
  */
 declare(strict_types=1);
+if (defined('EADOX_DATA_STUDENT')) { return; }
+define('EADOX_DATA_STUDENT', true);
 
 /** Condição SQL: falta que ainda precisa de justificação do aluno. */
 const SQL_NEEDS_JUST = "f.tipo <> 'atraso' AND f.estado IN ('pendente','rejeitada')
@@ -151,7 +153,8 @@ function student_justifications(int $alunoId): array
     $need = db_all(
         'SELECT f.id, f.data_falta, f.estado, d.nome AS disciplina,
                 h.hora_inicio, h.hora_fim,
-                (SELECT j.motivo FROM justificacoes j WHERE j.falta_id = f.id AND j.estado = \'rejeitada\' ORDER BY j.id DESC LIMIT 1) AS ultimo_motivo
+                (SELECT j.motivo FROM justificacoes j WHERE j.falta_id = f.id AND j.estado = \'rejeitada\' ORDER BY j.id DESC LIMIT 1) AS ultimo_motivo,
+                (SELECT j.motivo_rejeicao FROM justificacoes j WHERE j.falta_id = f.id AND j.estado = \'rejeitada\' ORDER BY j.id DESC LIMIT 1) AS ultimo_parecer
            FROM faltas f
            JOIN disciplinas d ON d.id = f.disciplina_id
            LEFT JOIN horarios h ON h.id = f.horario_id
@@ -167,7 +170,7 @@ function student_justifications(int $alunoId): array
           ORDER BY j.created_at DESC", [$alunoId]);
 
     $history = db_all(
-        "SELECT j.id, j.motivo, j.documento_url, j.estado, j.avaliado_em, f.data_falta, d.nome AS disciplina
+        "SELECT j.id, j.motivo, j.motivo_rejeicao, j.documento_url, j.estado, j.avaliado_em, f.data_falta, d.nome AS disciplina
            FROM justificacoes j
            JOIN faltas f ON f.id = j.falta_id
            JOIN disciplinas d ON d.id = f.disciplina_id
@@ -219,16 +222,18 @@ function student_activity(int $alunoId, int $limit = 5): array
           WHERE f.aluno_id = ? ORDER BY f.data_falta DESC, f.id DESC LIMIT 6", [$alunoId]) as $f) {
         $late = $f['tipo'] === 'atraso';
         $items[] = ['ts' => $f['data_falta'] . ' 23:00', 'dot' => $late ? 'warn' : 'bad',
-            'text' => t($late ? 'act_late' : 'act_absence', $f['disciplina'])];
+            'text' => t($late ? 'act_late' : 'act_absence', $f['disciplina']),
+            'href' => 'aluno/presencas.php'];
     }
     foreach (db_all(
-        "SELECT j.estado, j.avaliado_em, d.nome AS disciplina FROM justificacoes j
+        "SELECT j.id, j.estado, j.avaliado_em, d.nome AS disciplina FROM justificacoes j
            JOIN faltas f ON f.id = j.falta_id JOIN disciplinas d ON d.id = f.disciplina_id
           WHERE j.aluno_id = ? AND j.estado IN ('aprovada','rejeitada') AND j.avaliado_em IS NOT NULL
           ORDER BY j.avaliado_em DESC LIMIT 4", [$alunoId]) as $j) {
         $ap = $j['estado'] === 'aprovada';
         $items[] = ['ts' => $j['avaliado_em'], 'dot' => $ap ? 'ok' : 'bad',
-            'text' => t('act_decided', t($ap ? 'act_decided_approved' : 'act_decided_rejected'), $j['disciplina'])];
+            'text' => t('act_decided', t($ap ? 'act_decided_approved' : 'act_decided_rejected'), $j['disciplina']),
+            'href' => 'aluno/justificacoes.php#just-' . (int) $j['id']];
     }
     usort($items, fn ($a, $b) => strcmp($b['ts'], $a['ts']));
     return array_slice($items, 0, $limit);

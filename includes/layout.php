@@ -164,7 +164,20 @@ function public_foot(bool $withFooter = true): void
 /** [chave, ficheiro, texto] do menu lateral por perfil. */
 function app_nav(string $perfil): array
 {
-    if ($perfil === 'docente') {
+    if ($perfil === 'docente' || $perfil === 'diretor') {
+        if ($perfil === 'diretor') {
+            // A direção trabalha dentro da área dos docentes, com a visão da escola.
+            return [
+                ['home',       'docente/index.php',      t('nav_home')],
+                ['classes',    'docente/turmas.php',     t('nav_all_classes')],
+                ['students',   'docente/alunos.php',     t('nav_students')],
+                ['teachers',   'docente/equipa.php',     t('nav_team')],
+                ['requests',   'docente/pedidos.php',    t('nav_requests')],
+                ['attendance', 'docente/presencas.php',  t('nav_attendance')],
+                ['reports',    'docente/relatorios.php', t('nav_reports')],
+                ['profile',    'docente/perfil.php',     t('nav_profile')],
+            ];
+        }
         return [
             ['home',       'docente/index.php',      t('nav_home')],
             ['classes',    'docente/turmas.php',     t('nav_classes')],
@@ -173,17 +186,6 @@ function app_nav(string $perfil): array
             ['students',   'docente/alunos.php',     t('nav_students')],
             ['reports',    'docente/relatorios.php', t('nav_reports')],
             ['profile',    'docente/perfil.php',     t('nav_profile')],
-        ];
-    }
-    if ($perfil === 'diretor') {
-        return [
-            ['home',           'diretor/index.php',         t('nav_home')],
-            ['classes',        'diretor/turmas.php',        t('nav_all_classes')],
-            ['students',       'diretor/alunos.php',        t('nav_students')],
-            ['teachers',       'diretor/docentes.php',      t('nav_teachers')],
-            ['directors',      'diretor/diretores.php',     t('nav_directors')],
-            ['justifications', 'diretor/justificacoes.php', t('nav_justifications')],
-            ['profile',        'diretor/perfil.php',        t('nav_profile')],
         ];
     }
     if ($perfil === 'aluno') {

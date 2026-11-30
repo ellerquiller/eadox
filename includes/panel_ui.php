@@ -36,8 +36,16 @@ function ui_activity(array $items): string
     if (!$items) return '<p class="muted">' . th('no_activity') . '</p>';
     $o = '<ul class="activity">';
     foreach ($items as $i) {
-        $o .= '<li><span class="dot-st dot-' . h($i['dot']) . '"></span><div><p>' . h($i['text']) . '</p>'
-            . '<small>' . icon('clock', 12) . ' ' . h(time_ago($i['ts'])) . '</small></div></li>';
+        $inner = '<span class="dot-st dot-' . h($i['dot']) . '"></span><div><p>' . h($i['text']) . '</p>'
+               . '<small>' . icon('clock', 12) . ' ' . h(time_ago($i['ts'])) . '</small></div>';
+        $o .= '<li>';
+        if (!empty($i['href'])) {
+            $o .= '<a class="activity-item" href="' . h(url($i['href'])) . '">' . $inner
+                . '<span class="act-go">' . icon('chevron', 14) . '</span></a>';
+        } else {
+            $o .= '<div class="activity-item">' . $inner . '</div>';
+        }
+        $o .= '</li>';
     }
     return $o . '</ul>';
 }

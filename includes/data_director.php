@@ -4,6 +4,8 @@
  * docentes e justificações), sem as restrições de um docente.
  */
 declare(strict_types=1);
+if (defined('EADOX_DATA_DIRECTOR')) { return; }
+define('EADOX_DATA_DIRECTOR', true);
 
 require_once ROOT . '/includes/data_teacher.php';   // att_state()
 require_once ROOT . '/includes/data_student.php';   // student_subjects(), falta_status()
@@ -77,7 +79,7 @@ function director_class(int $turmaId): ?array
 /** Alunos da escola (opcionalmente de uma turma), com presença por turma. */
 function director_students(?int $turmaId = null, string $sort = 'recommended'): array
 {
-    $sql = "SELECT a.id, a.numero_aluno, a.turma_id, u.nome, u.foto,
+    $sql = "SELECT a.id, a.numero_aluno, a.turma_id, u.nome, u.foto, u.id AS utilizador_id,
                    t.nome AS turma, t.curso,
                    (SELECT COUNT(*) FROM aulas_registadas ar
                       JOIN horarios h ON h.id = ar.horario_id
@@ -171,6 +173,8 @@ function director_teachers(): array
     $rows = db_all(
         "SELECT dc.id, dc.numero_mecanografico, dc.especialidade,
                 u.nome, u.email, u.foto,
+                EXISTS (SELECT 1 FROM diretores dr
+                         WHERE dr.utilizador_id = dc.utilizador_id AND dr.ativo = 1) AS is_diretor,
                 (SELECT COUNT(DISTINCT d.turma_id) FROM disciplinas d
                   WHERE d.docente_id = dc.id) AS turmas,
                 (SELECT COUNT(*) FROM alunos a
@@ -229,9 +233,9 @@ function director_overall(): array
 function director_requests(string $filter = 'all'): array
 {
     $map = ['pending' => 'pendente', 'approved' => 'aprovada', 'rejected' => 'rejeitada'];
-    $sql = "SELECT j.id, j.motivo, j.documento_url, j.estado, j.created_at, j.avaliado_em,
-                   f.data_falta, d.nome AS disciplina, ua.nome AS aluno,
-                   t.nome AS turma, ud.nome AS docente
+    $sql = "SELECT j.id, j.motivo, j.motivo_rejeicao, j.documento_url, j.estado, j.created_at, j.avaliado_em,
+                   f.id AS falta_id, f.data_falta, d.id AS disciplina_id, d.nome AS disciplina,
+                   ua.nome AS aluno, t.id AS turma_id, t.nome AS turma, ud.nome AS docente
               FROM justificacoes j
               JOIN faltas f ON f.id = j.falta_id
               JOIN disciplinas d ON d.id = f.disciplina_id
@@ -251,7 +255,7 @@ function director_requests(string $filter = 'all'): array
 }
 
 /** Aprova ou rejeita uma justificação de qualquer turma da escola. */
-function director_decide_justification(array $user, int $justId, bool $approve): bool
+function director_decide_justification(array $user, int $justId, bool $approve, ?string $rejectionReason = null): bool
 {
     $j = db_row(
         "SELECT j.id, j.falta_id, a.utilizador_id AS aluno_user
@@ -263,9 +267,10 @@ function director_decide_justification(array $user, int $justId, bool $approve):
     );
     if (!$j) return false;
 
-    db_transaction(function () use ($user, $j, $approve) {
-        db_run('UPDATE justificacoes SET estado = ?, avaliado_por = ?, avaliado_em = ? WHERE id = ?',
-               [$approve ? 'aprovada' : 'rejeitada', $user['id'], date('Y-m-d H:i:s'), $j['id']]);
+    $reason = $approve ? null : (trim((string) $rejectionReason) ?: null);
+    db_transaction(function () use ($user, $j, $approve, $reason) {
+        db_run('UPDATE justificacoes SET estado = ?, avaliado_por = ?, avaliado_em = ?, motivo_rejeicao = ? WHERE id = ?',
+               [$approve ? 'aprovada' : 'rejeitada', $user['id'], date('Y-m-d H:i:s'), $reason, $j['id']]);
         db_run('UPDATE faltas SET tipo = ?, estado = ? WHERE id = ?',
                [$approve ? 'justificada' : 'injustificada', $approve ? 'justificada' : 'rejeitada', $j['falta_id']]);
         notify((int) $j['aluno_user'], (int) $j['falta_id'],
@@ -280,7 +285,8 @@ function director_activity(int $limit = 5): array
 {
     $items = [];
     foreach (db_all(
-        "SELECT ar.data_aula AS data, h.hora_fim, d.nome AS disciplina, t.nome AS turma,
+        "SELECT ar.data_aula AS data, h.hora_fim, h.id AS horario_id, d.nome AS disciplina,
+                t.id AS turma_id, t.nome AS turma,
                 (SELECT COUNT(*) FROM faltas f
                   WHERE f.horario_id = h.id AND f.data_falta = ar.data_aula
                     AND f.tipo <> 'atraso') AS ausentes
@@ -293,15 +299,18 @@ function director_activity(int $limit = 5): array
     ) as $l) {
         $items[] = ['ts' => $l['data'] . ' ' . $l['hora_fim'], 'dot' => 'ok',
             'text' => t('act_recorded', $l['turma'], $l['disciplina'])
-                    . ((int) $l['ausentes'] ? ' · ' . t('act_absent_n', (int) $l['ausentes']) : '')];
+                    . ((int) $l['ausentes'] ? ' · ' . t('act_absent_n', (int) $l['ausentes']) : ''),
+            'href' => 'docente/turma.php?id=' . (int) $l['turma_id']];
     }
     foreach (director_requests() as $r) {
+        $filter = $r['estado'] === 'pendente' ? 'pending' : ($r['estado'] === 'aprovada' ? 'approved' : 'rejected');
+        $href = 'docente/pedidos.php?f=' . $filter . '#req-' . (int) $r['id'];
         if ($r['estado'] === 'pendente') {
-            $items[] = ['ts' => $r['created_at'], 'dot' => 'warn',
+            $items[] = ['ts' => $r['created_at'], 'dot' => 'warn', 'href' => $href,
                 'text' => t('act_request', $r['aluno'], $r['turma'] ?? '')];
         } else {
             $ap = $r['estado'] === 'aprovada';
-            $items[] = ['ts' => $r['avaliado_em'] ?: $r['created_at'], 'dot' => $ap ? 'ok' : 'bad',
+            $items[] = ['ts' => $r['avaliado_em'] ?: $r['created_at'], 'dot' => $ap ? 'ok' : 'bad', 'href' => $href,
                 'text' => t('act_decided', t($ap ? 'act_decided_approved' : 'act_decided_rejected'), $r['aluno'])];
         }
     }
@@ -441,7 +450,25 @@ function director_delete_director(array $user, int $diretorId): ?string
     $others = (int) db_val('SELECT COUNT(*) FROM diretores WHERE ativo = 1 AND id <> ?', [$diretorId], 0);
     if ($others < 1) return 'err_last_director';
 
-    db_transaction(function () use ($diretorId, $row) {
+    // A direção também é docente: limpa a linha de docente, mas nunca apaga
+    // alguém que ainda tenha turmas, disciplinas ou presenças registadas.
+    $teacher = db_row('SELECT id FROM docentes WHERE utilizador_id = ? LIMIT 1', [$row['utilizador_id']]);
+    if ($teacher) {
+        $used = (int) db_val(
+            'SELECT (SELECT COUNT(*) FROM disciplinas WHERE docente_id = ?)
+                  + (SELECT COUNT(*) FROM aulas_registadas WHERE registado_por_id = ?)
+                  + (SELECT COUNT(*) FROM faltas WHERE registado_por_id = ?)
+                  + (SELECT COUNT(*) FROM turmas WHERE diretor_id = ?)',
+            [$teacher['id'], $teacher['id'], $teacher['id'], $teacher['id']], 0);
+        if ($used > 0) {
+            return 'err_teacher_in_use';
+        }
+    }
+
+    db_transaction(function () use ($diretorId, $row, $teacher) {
+        if ($teacher) {
+            db_run('DELETE FROM docentes WHERE id = ?', [$teacher['id']]);
+        }
         db_run('DELETE FROM diretores WHERE id = ?', [$diretorId]);
         db_run('DELETE FROM notificacoes WHERE utilizador_id = ?', [$row['utilizador_id']]);
         db_run('DELETE FROM utilizadores WHERE id = ?', [$row['utilizador_id']]);

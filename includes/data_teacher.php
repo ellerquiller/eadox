@@ -3,8 +3,11 @@
  * Consultas e ações do lado do docente.
  */
 declare(strict_types=1);
+if (defined('EADOX_DATA_TEACHER')) { return; }
+define('EADOX_DATA_TEACHER', true);
 
 require_once ROOT . '/includes/notifications.php';
+require_once ROOT . '/includes/uploads.php';   // delete_justification_file()
 
 /** Turmas em que o docente leciona, com disciplinas, nº de alunos e presença média. */
 function teacher_classes(int $docenteId): array
@@ -213,14 +216,16 @@ function teacher_counts(int $docenteId, DateTimeImmutable $now): array
 function teacher_requests(int $docenteId, string $filter = 'all'): array
 {
     $map = ['pending' => 'pendente', 'approved' => 'aprovada', 'rejected' => 'rejeitada'];
-    $sql = "SELECT j.id, j.motivo, j.documento_url, j.estado, j.created_at, j.avaliado_em,
-                   f.data_falta, d.nome AS disciplina, ua.nome AS aluno, t.nome AS turma
+    $sql = "SELECT j.id, j.motivo, j.motivo_rejeicao, j.documento_url, j.estado, j.created_at, j.avaliado_em,
+                   f.id AS falta_id, f.data_falta, d.id AS disciplina_id, d.nome AS disciplina,
+                   ua.nome AS aluno, t.nome AS turma, uv.nome AS avaliador
               FROM justificacoes j
               JOIN faltas f ON f.id = j.falta_id
               JOIN disciplinas d ON d.id = f.disciplina_id
               JOIN alunos a ON a.id = j.aluno_id
               JOIN utilizadores ua ON ua.id = a.utilizador_id
               LEFT JOIN turmas t ON t.id = a.turma_id
+              LEFT JOIN utilizadores uv ON uv.id = j.avaliado_por
              WHERE d.docente_id = ?";
     $params = [$docenteId];
     if (isset($map[$filter])) {
@@ -231,8 +236,11 @@ function teacher_requests(int $docenteId, string $filter = 'all'): array
     return db_all($sql, $params);
 }
 
-/** Aprova ou rejeita uma justificação (só se for de uma disciplina do docente). */
-function decide_justification(array $user, int $docenteId, int $justId, bool $approve): bool
+/**
+ * Aprova ou rejeita uma justificação (só se for de uma disciplina do docente).
+ * Ao rejeitar pode guardar a razão, que o aluno e a direção conseguem ler.
+ */
+function decide_justification(array $user, int $docenteId, int $justId, bool $approve, ?string $rejectionReason = null): bool
 {
     $j = db_row(
         "SELECT j.id, j.falta_id, a.utilizador_id AS aluno_user
@@ -243,9 +251,10 @@ function decide_justification(array $user, int $docenteId, int $justId, bool $ap
           WHERE j.id = ? AND d.docente_id = ? AND j.estado = 'pendente'", [$justId, $docenteId]);
     if (!$j) return false;
 
-    db_transaction(function () use ($user, $j, $approve) {
-        db_run('UPDATE justificacoes SET estado = ?, avaliado_por = ?, avaliado_em = ? WHERE id = ?',
-               [$approve ? 'aprovada' : 'rejeitada', $user['id'], date('Y-m-d H:i:s'), $j['id']]);
+    $reason = $approve ? null : (trim((string) $rejectionReason) ?: null);
+    db_transaction(function () use ($user, $j, $approve, $reason) {
+        db_run('UPDATE justificacoes SET estado = ?, avaliado_por = ?, avaliado_em = ?, motivo_rejeicao = ? WHERE id = ?',
+               [$approve ? 'aprovada' : 'rejeitada', $user['id'], date('Y-m-d H:i:s'), $reason, $j['id']]);
         db_run('UPDATE faltas SET tipo = ?, estado = ? WHERE id = ?',
                [$approve ? 'justificada' : 'injustificada', $approve ? 'justificada' : 'rejeitada', $j['falta_id']]);
         notify((int) $j['aluno_user'], (int) $j['falta_id'],
@@ -253,6 +262,73 @@ function decide_justification(array $user, int $docenteId, int $justId, bool $ap
                $approve ? 'A tua justificação foi aprovada.' : 'A tua justificação foi rejeitada.');
     });
     return true;
+}
+
+/**
+ * Edita o texto e, opcionalmente, o PDF de uma justificação.
+ * A direção pode editar qualquer uma; um docente só as das suas disciplinas.
+ * Devolve null ou a chave de erro.
+ */
+function update_justification(array $user, int $justId, bool $isDirector, int $docenteId, string $motivo, ?string $newDoc): ?string
+{
+    if (mb_strlen($motivo) < 5 || mb_strlen($motivo) > 1000) {
+        return 'err_reason';
+    }
+
+    $sql = "SELECT j.id, j.documento_url
+              FROM justificacoes j
+              JOIN faltas f ON f.id = j.falta_id
+              JOIN disciplinas d ON d.id = f.disciplina_id
+             WHERE j.id = ?";
+    $params = [$justId];
+    if (!$isDirector) {
+        $sql .= ' AND d.docente_id = ?';
+        $params[] = $docenteId;
+    }
+    $j = db_row($sql . ' LIMIT 1', $params);
+    if (!$j) {
+        return 'err_just_invalid';
+    }
+
+    if ($newDoc) {
+        db_run('UPDATE justificacoes SET motivo = ?, documento_url = ? WHERE id = ?', [$motivo, $newDoc, $justId]);
+        delete_justification_file($j['documento_url']);
+    } else {
+        db_run('UPDATE justificacoes SET motivo = ? WHERE id = ?', [$motivo, $justId]);
+    }
+    return null;
+}
+
+/* ---------------------------------------------------------------
+   Avisos de faltas enviados pela direção
+   --------------------------------------------------------------- */
+
+/** N.º de faltas (sem contar atrasos) de um aluno. */
+function student_absence_count(int $alunoId): int
+{
+    return (int) db_val("SELECT COUNT(*) FROM faltas WHERE aluno_id = ? AND tipo <> 'atraso'", [$alunoId], 0);
+}
+
+/** Mensagem pré-definida: 3+ faltas, mais de 5, mais de 10. */
+function absence_notice_key(int $absences): ?string
+{
+    if ($absences > 10) return 'absence_note_11';
+    if ($absences > 5)  return 'absence_note_6';
+    if ($absences >= 3) return 'absence_note_3';
+    return null;
+}
+
+/** Envia ao aluno o aviso correspondente ao n.º de faltas. Devolve null ou a chave de erro. */
+function notify_student_absences(int $alunoId): ?string
+{
+    $uid = (int) db_val('SELECT utilizador_id FROM alunos WHERE id = ? LIMIT 1', [$alunoId], 0);
+    if (!$uid) return 'err_not_found';
+
+    $key = absence_notice_key(student_absence_count($alunoId));
+    if (!$key) return 'err_notify_min';
+
+    notify($uid, null, 'aviso_faltas', t($key));
+    return null;
 }
 
 /** Alunos das turmas do docente, com presença nas disciplinas dele. */
@@ -336,14 +412,18 @@ function teacher_activity(int $docenteId, int $limit = 5): array
     $items = [];
     foreach (lessons_recorded($docenteId, 6) as $l) {
         $items[] = ['ts' => $l['data'] . ' ' . $l['hora_fim'], 'dot' => 'ok',
-            'text' => t('act_recorded', $l['turma'], $l['disciplina']) . ((int) $l['ausentes'] ? ' · ' . t('act_absent_n', (int) $l['ausentes']) : '')];
+            'text' => t('act_recorded', $l['turma'], $l['disciplina']) . ((int) $l['ausentes'] ? ' · ' . t('act_absent_n', (int) $l['ausentes']) : ''),
+            'href' => 'docente/presencas.php?h=' . (int) $l['horario_id'] . '&d=' . urlencode($l['data'])];
     }
     foreach (teacher_requests($docenteId) as $r) {
+        $filter = $r['estado'] === 'pendente' ? 'pending' : ($r['estado'] === 'aprovada' ? 'approved' : 'rejected');
+        $href = 'docente/pedidos.php?f=' . $filter . '#req-' . (int) $r['id'];
         if ($r['estado'] === 'pendente') {
-            $items[] = ['ts' => $r['created_at'], 'dot' => 'warn', 'text' => t('act_request', $r['aluno'], $r['turma'] ?? '')];
+            $items[] = ['ts' => $r['created_at'], 'dot' => 'warn', 'href' => $href,
+                'text' => t('act_request', $r['aluno'], $r['turma'] ?? '')];
         } else {
             $ap = $r['estado'] === 'aprovada';
-            $items[] = ['ts' => $r['avaliado_em'] ?: $r['created_at'], 'dot' => $ap ? 'ok' : 'bad',
+            $items[] = ['ts' => $r['avaliado_em'] ?: $r['created_at'], 'dot' => $ap ? 'ok' : 'bad', 'href' => $href,
                 'text' => t('act_decided', t($ap ? 'act_decided_approved' : 'act_decided_rejected'), $r['aluno'])];
         }
     }

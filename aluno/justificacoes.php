@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
-require ROOT . '/includes/data_student.php';
-require ROOT . '/includes/uploads.php';
+require_once ROOT . '/includes/data_student.php';
+require_once ROOT . '/includes/uploads.php';
 
 $user = require_role('aluno');
 $ctx  = student_ctx($user);
@@ -54,6 +54,9 @@ app_head($user, t('nav_justifications'), 'justifications', 'page-justifications'
                         <strong><?= h($f['disciplina']) ?></strong>
                         <span><time datetime="<?= h($f['data_falta']) ?>"><?= h(date_dmy($f['data_falta'])) ?></time><?= $f['hora_inicio'] ? ', ' . h(time_hm($f['hora_inicio'])) : '' ?></span>
                         <?php if ($f['estado'] === 'rejeitada'): ?><?= status_badge('rejected') ?><?php endif; ?>
+                        <?php if ($f['estado'] === 'rejeitada' && $f['ultimo_parecer']): ?>
+                            <span class="reason"><?= th('rejection_reason') ?>: <?= h($f['ultimo_parecer']) ?></span>
+                        <?php endif; ?>
                     </div>
                     <button type="button" class="btn btn-small" data-just-open
                             data-falta="<?= (int) $f['id'] ?>"
@@ -90,10 +93,13 @@ app_head($user, t('nav_justifications'), 'justifications', 'page-justifications'
         <h2 id="jc-hist"><?= th('justification_history') ?></h2>
         <ul class="just-list">
             <?php foreach ($j['history'] as $p): ?>
-                <li class="just-card just-card-static">
+                <li class="just-card just-card-static" id="just-<?= (int) $p['id'] ?>">
                     <div>
                         <strong><?= h($p['disciplina']) ?></strong>
                         <span><time datetime="<?= h($p['data_falta']) ?>"><?= h(date_dmy($p['data_falta'])) ?></time></span>
+                        <?php if ($p['estado'] === 'rejeitada' && $p['motivo_rejeicao']): ?>
+                            <span class="reason"><?= th('rejection_reason') ?>: <?= h($p['motivo_rejeicao']) ?></span>
+                        <?php endif; ?>
                         <?php if ($p['documento_url']): ?>
                             <a class="doc-link" href="<?= h(url('documento.php?j=' . (int) $p['id'])) ?>" target="_blank" rel="noopener"><?= icon('file', 16) ?> <?= th('document') ?></a>
                         <?php endif; ?>

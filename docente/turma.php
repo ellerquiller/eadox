@@ -1,16 +1,19 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
-require ROOT . '/includes/data_director.php';
-require ROOT . '/includes/panel_ui.php';
+require_once ROOT . '/includes/data_director.php';
+require_once ROOT . '/includes/panel_ui.php';
 
-$user = require_role('diretor');
+$user = require_staff();
+if (!is_director($user)) {
+    redirect('docente/turmas.php');
+}
 director_ctx($user);
 
 $id    = (int) input('id', '0', 'get');
 $turma = director_class($id);
 if (!$turma) {
     flash('error', t('err_not_found'));
-    redirect('diretor/turmas.php');
+    redirect('docente/turmas.php');
 }
 $subjects = director_class_subjects($id);
 $students = director_students($id);
@@ -21,7 +24,7 @@ $line = ($turma['curso'] ?: '-') . ' · ' . $turma['ano_letivo'] . ' · '
 
 app_head($user, t('nav_all_classes'), 'classes', 'page-class-detail');
 ?>
-<p><a href="<?= h(url('diretor/turmas.php')) ?>">&larr; <?= th('back') ?></a></p>
+<p><a href="<?= h(url('docente/turmas.php')) ?>">&larr; <?= th('back') ?></a></p>
 <h1><?= h($turma['nome']) ?></h1>
 <p class="subtitle"><?= h($line) ?></p>
 
@@ -55,7 +58,7 @@ app_head($user, t('nav_all_classes'), 'classes', 'page-class-detail');
     <?php if (!$students): ?><p class="muted"><?= th('no_students') ?></p><?php endif; ?>
     <ul class="card report-list">
         <?php foreach ($students as $s): ?>
-            <li><a href="<?= h(url('diretor/aluno.php?id=' . (int) $s['id'])) ?>">
+            <li><a href="<?= h(url('docente/aluno.php?id=' . (int) $s['id'])) ?>">
                 <span class="avatar-sq sm"><?= h(initials($s['nome'])) ?></span>
                 <span class="rc-main"><strong><?= h($s['nome']) ?></strong><small><?= h($s['numero_aluno']) ?></small></span>
                 <?= ui_pill($s['rate']) ?>

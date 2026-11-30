@@ -13,17 +13,19 @@ A área de administração ainda é uma página provisória (`admin/index.php`).
 ## Contas de demonstração (palavra-passe: `eadox1234`)
 | Perfil | Email |
 |---|---|
-| Aluno | joao.santos@aluno.pt (e beatriz.lopes, tiago.pereira, ines.rodrigues, miguel.alves, sofia.martins) |
-| Docente | rui.costa@escola.pt · marta.silva@escola.pt · carlos.mendes@escola.pt |
-| Diretor | jane.patterson@escola.pt |
+| Aluno | joao.santos@aluno.pt (e beatriz.lopes, tiago.pereira, ines.rodrigues, miguel.alves, sofia.martins, lara.pinto, duarte.matos, eva.carvalho, nuno.barbosa, alice.teixeira, bruno.azevedo, clara.moreira, daniel.rocha, ema.farias) |
+| Docente | rui.costa@escola.pt · marta.silva@escola.pt · carlos.mendes@escola.pt · helena.duarte@escola.pt · pedro.nunes@escola.pt |
+| Direção | jane.patterson@escola.pt (também é docente: TIC no 10.º B) |
 | Admin | admin@escola.pt |
+
+Turmas de demonstração: 10.º A e 11.º B (Informática), 10.º B (Ciências e Tecnologias),
+11.º A (Gestão e Economia) e 12.º A (Artes Visuais) — cada disciplina tem um docente.
 
 ## Estrutura
 ```
 index.php  planos.php  login.php  register.php  logout.php  dashboard.php  documento.php
 aluno/     index, disciplinas, horario, justificacoes, presencas, perfil
-docente/   index, turmas, presencas, pedidos, alunos, aluno (detalhe), perfil
-diretor/   index, turmas, turma (detalhe), alunos, aluno (detalhe), docentes, diretores, justificacoes, perfil
+docente/   index, turmas, turma (detalhe), presencas, pedidos, alunos, aluno (detalhe), equipa, relatorios, perfil
 admin/     index (provisório)          api/notificacoes.php
 includes/  bootstrap, auth, layout, lang (+ lang/pt.php, lang/en.php), data_*.php, uploads, timetable
 assets/    css (base, public, app) · js/main.js · img
@@ -33,16 +35,24 @@ uploads/   documentos das justificações (protegidos) e fotografias de perfil
 ## Como funciona (resumo)
 - **Idioma**: botão PT | ENG (cookie). Textos em `includes/lang/pt.php` e `en.php`; para mudar um texto basta editar a chave nos dois.
 - **Presenças**: o docente regista cada aula (Presente / Atraso / Ausente). Só as aulas registadas contam para a taxa de presença (daí o "58/68").
-- **Justificações**: aluno justifica (texto + **PDF obrigatório**) → docente aceita/rejeita → o aluno é notificado. Uma rejeitada pode ser justificada de novo.
-- **Registo de alunos**: o aluno escolhe a turma e o pedido fica pendente em `pedidos_registo`. A conta só é criada quando um **docente dessa turma** aceita o pedido; até lá não consegue entrar (o login explica que aguarda aprovação).
-- **Docentes**: só a **direção** cria contas de docente (`diretor/docentes.php`). A direção pode ainda editar/apagar contas de alunos e de diretores (nunca a própria, nem a última conta de direção).
+- **Área comum**: a direção entra na **área dos docentes** (`docente/index.php`) — uma diretora também dá aulas. O menu mostra a visão da escola (todas as turmas, todos os alunos, justificações, equipa) quando a conta tem perfil de direção.
+- **Justificações**: aluno justifica (texto + **PDF obrigatório**) → docente aceita/rejeita, indicando o **motivo da rejeição** → o aluno é notificado e vê a razão. Docentes e direção podem **editar** o texto e substituir o PDF; uma rejeitada pode ser justificada de novo.
+- **Avisos de faltas**: na ficha/lista de alunos, a direção envia com um botão uma mensagem pré-definida — 3 faltas: «Não se esqueça de justificar as faltas.», mais de 5: «Atenção, as faltas!», mais de 10: «Entre em contacto com seu diretor turma.».
+- **Atividade recente**: cada item do painel é clicável e abre os detalhes (aula registada, pedido de justificação, turma).
+- **Registo de alunos**: o aluno escolhe uma das turmas (5 na demonstração) e o pedido fica pendente em `pedidos_registo`. A conta só é criada quando um **docente dessa turma** aceita o pedido; até lá não consegue entrar (o login explica que aguarda aprovação).
+- **Equipa**: só a **direção** cria contas de docente e gere as contas de direção (`docente/equipa.php`). A direção pode ainda editar/apagar contas de alunos e de diretores (nunca a própria, nem a última conta de direção).
 - **Contactos**: o formulário da página inicial guarda em `contactos` (o `mail()` do XAMPP raramente envia).
 
 ## Novidades na base de dados
 Tabelas novas: `horarios`, `aulas_registadas`, `contactos`, `diretores`, `pedidos_registo`
-(perfis `diretor` e aprovação de registos; para bases já criadas há as migrações
-`BASE DE DADOS/diretor.sql` e `BASE DE DADOS/registo_pedidos.sql`). Colunas novas: `faltas.horario_id`, `turmas.curso`, `utilizadores.foto`;
+(perfis de direção e aprovação de registos; para bases já criadas há as migrações
+`BASE DE DADOS/diretor.sql` e `BASE DE DADOS/registo_pedidos.sql`). Colunas novas: `faltas.horario_id`, `turmas.curso`, `utilizadores.foto`, `justificacoes.motivo_rejeicao`;
 `alunos.turma_id` passou a aceitar NULL. Os dados de demonstração foram regenerados (horário, aulas e faltas coerentes).
+
+Migrações desta versão (executar por esta ordem numa base existente):
+1. `BASE DE DADOS/justificacoes_edicao.sql` — coluna `motivo_rejeicao`.
+2. `BASE DE DADOS/mais_turmas.sql` — 3 turmas, 9 alunos, 2 docentes, 9 disciplinas e aulas/faltas de exemplo.
+Em alternativa, reimportar `BASE DE DADOS/eadox_v2.sql` (apaga e recria tudo).
 
 ## Segurança
 Prepared statements, tokens CSRF em todos os formulários, palavras-passe com `password_hash`, sessão regenerada no login,

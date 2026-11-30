@@ -4,15 +4,35 @@
  */
 declare(strict_types=1);
 
-/** Área inicial de cada perfil */
+/** Área inicial de cada perfil (a direção usa a área dos docentes). */
 function home_for(string $perfil): string
 {
     return match ($perfil) {
-        'aluno'   => 'aluno/index.php',
-        'docente' => 'docente/index.php',
-        'diretor' => 'diretor/index.php',
-        default   => 'admin/index.php',      // administrador, funcionario
+        'aluno'              => 'aluno/index.php',
+        'docente', 'diretor' => 'docente/index.php',
+        default              => 'admin/index.php',      // administrador, funcionario
     };
+}
+
+/** A conta tem perfil de direção — uma diretora é também docente. */
+function is_director(array $user): bool
+{
+    static $cache = [];
+    $id = (int) $user['id'];
+    if (array_key_exists($id, $cache)) {
+        return $cache[$id];
+    }
+    if (($user['perfil'] ?? '') === 'diretor') {
+        return $cache[$id] = true;
+    }
+    return $cache[$id] = (bool) db_val(
+        'SELECT 1 FROM diretores WHERE utilizador_id = ? AND ativo = 1 LIMIT 1', [$id], false);
+}
+
+/** Exige uma conta da área comum (docente ou direção). */
+function require_staff(): array
+{
+    return require_role('docente', 'diretor');
 }
 
 /** Utilizador ligado (ou null). Volta à BD em cada pedido: se for bloqueado, perde o acesso logo. */
@@ -96,6 +116,22 @@ function teacher_ctx(array $user): array
            FROM docentes WHERE utilizador_id = ? AND ativo = 1 LIMIT 1',
         [$user['id']]
     );
+    if (!$row && ($user['perfil'] ?? '') === 'diretor') {
+        // A direção também dá aulas: garante a linha de docente uma única vez.
+        $num = 'DIR' . (int) $user['id'];
+        if (!db_val('SELECT 1 FROM docentes WHERE numero_mecanografico = ? LIMIT 1', [$num])) {
+            db_run(
+                "INSERT INTO docentes (utilizador_id, numero_mecanografico, especialidade, ativo)
+                 VALUES (?, ?, 'Direção', 1)",
+                [$user['id'], $num]
+            );
+        }
+        $row = db_row(
+            'SELECT id AS docente_id, numero_mecanografico, especialidade
+               FROM docentes WHERE utilizador_id = ? AND ativo = 1 LIMIT 1',
+            [$user['id']]
+        );
+    }
     if (!$row) {
         http_response_code(403);
         exit(t('err_no_teacher'));

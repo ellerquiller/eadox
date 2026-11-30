@@ -146,3 +146,27 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,53
 details.card > summary { cursor: pointer; font-weight: 700; }
 details.card[open] > summary { margin-bottom: 14px; }
 @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+
+/* ---------- atividade recente clicável ---------- */
+.activity .activity-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; color: inherit; text-decoration: none; }
+.activity .activity-item > div { min-width: 0; }
+.activity a.activity-item:hover p { text-decoration: underline; }
+.activity .act-go { margin-left: auto; align-self: center; color: var(--muted); }
+
+/* ---------- aviso de faltas na lista de alunos ---------- */
+.student-list li.student-row { display: flex; align-items: center; gap: 10px; padding-right: 10px; }
+.student-list li.student-row > a { flex: 1; min-width: 0; }
+.student-list .notify-form { margin: 0; display: flex; }
+.student-list .notify-form .btn { white-space: nowrap; }
+.notify-preview { background: #f3f7ff; border-left: 3px solid #00357a; padding: 10px 12px; margin: 0 0 12px; }
+
+/* ---------- justificações: editar e motivo da rejeição ---------- */
+.rq-rejection { background: #fff5f5; border-left: 3px solid #c62828; padding: 8px 10px; margin: 8px 0 0 !important; font-size: .92rem; }
+.rq-edit { margin-top: 12px; border-top: 1px solid var(--card-line); padding-top: 8px; }
+.rq-edit > summary { cursor: pointer; font-weight: 600; color: #00357a; }
+.rq-edit form { margin-top: 10px; }
+
+@media (max-width: 700px) {
+    .student-list li.student-row { flex-wrap: wrap; padding-right: 0; }
+    .student-list .notify-form { width: 100%; padding: 0 12px 10px; }
+}
