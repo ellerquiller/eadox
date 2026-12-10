@@ -70,6 +70,7 @@ function html_head(string $title, string $css, string $bodyClass = '', string $d
     <title><?= h($title) ?> | <?= h(SITE_NAME) ?></title>
     <meta name="description" content="<?= h($desc) ?>">
     <meta name="theme-color" content="#00357a">
+    <link rel="icon" href="<?= h(asset('img/favicon.svg')) ?>" type="image/svg+xml">
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,7 +123,9 @@ function public_head(string $title, string $page, bool $brand = false, string $b
 
         <div class="nav-right">
             <?php if ($brand): ?>
-                <a class="wordmark" href="<?= h(url('index.php')) ?>" aria-label="<?= th('nav_home') ?>"><?= h(SITE_NAME) ?></a>
+                <a class="wordmark" href="<?= h(url('index.php')) ?>" aria-label="<?= th('nav_home') ?>">
+                    <img src="<?= h(asset('img/logo.svg')) ?>" alt="<?= h(SITE_NAME) ?>" width="1200" height="800">
+                </a>
             <?php elseif ($user): ?>
                 <a class="nav-account" href="<?= h(url(home_for($user['perfil']))) ?>">
                     <span><?= th('nav_dashboard') ?></span>
@@ -226,7 +229,9 @@ function app_head(array $user, string $title, string $active, string $bodyClass 
 <a class="skip-link" href="#main"><?= th('skip_to_content') ?></a>
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-        <a class="brand" href="<?= h(url(home_for($user['perfil']))) ?>"><?= h(SITE_NAME) ?><span>.</span></a>
+        <a class="brand" href="<?= h(url(home_for($user['perfil']))) ?>">
+            <img src="<?= h(asset('img/logo.svg')) ?>" alt="<?= h(SITE_NAME) ?>" width="1200" height="800">
+        </a>
         <div class="role-card">
             <small><?= th($roleKey) ?></small>
             <strong><?= h($user['nome']) ?></strong>

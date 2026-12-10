@@ -1,7 +1,7 @@
 /* EADOX – aspeto em cartões dos painéis (mantém as cores do tema: azul-marinho + azul) */
 :root { --bg: #f4f7fc; --card-line: #e3e9f3; --ok: #1f9d57; --ok-bg: #e4f6ec; --warn: #b7791f; --warn-bg: #fdf1d8; --bad: #d12f2f; --bad-bg: #fde6e6; --soft: #eaf0fe; }
 body.app { background: var(--bg); }
-.page { padding: 4px var(--pad) 56px; max-width: 1240px; }
+.page { padding: 4px var(--pad) 56px; width: calc(100% - clamp(0px, 1.2vw, 22px)); max-width: 1440px; margin-left: auto; }
 .page > h1:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .page > h1 + .subtitle { margin: 0 0 22px; }
 .subtitle { color: var(--muted); }
@@ -10,8 +10,8 @@ body.app { background: var(--bg); }
 
 /* ---------- menu lateral ---------- */
 .sidebar { padding: 22px 14px 18px; gap: 0; }
-.brand { color: #fff; text-decoration: none; font-weight: 800; font-size: 1.7rem; letter-spacing: -.02em; padding: 0 10px 16px; }
-.brand span { color: #8fb2ff; }
+.brand { display: block; padding: 0 10px 16px; text-decoration: none; }
+.brand img { display: block; width: 100%; max-width: 202px; height: auto; border-radius: 12px; }
 .role-card { background: rgba(255,255,255,.1); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; margin: 0 0 18px; }
 .role-card small { text-transform: uppercase; letter-spacing: .08em; font-size: .68rem; opacity: .75; }
 .role-card strong { font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -123,8 +123,24 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,53
 .report-list li:last-child a { border-bottom: 0; }
 .report-list a:hover { background: #f7f9fe; }
 
+/* ---------- relatórios ---------- */
+.report-kpis { margin: 0 0 18px; }
+.report-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
+.report-grid aside { display: grid; gap: 16px; }
+.report-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.report-table th { text-align: left; font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--card-line); padding: 8px 10px; white-space: nowrap; }
+.report-table td { padding: 10px; border-bottom: 1px solid var(--card-line); vertical-align: middle; }
+.report-table tbody tr:last-child td { border-bottom: 0; }
+.report-table tbody tr:hover { background: #f7f9fe; }
+.report-table a { color: var(--navy); font-weight: 600; text-decoration: none; }
+.report-table a:hover { text-decoration: underline; }
+.report-table .num { text-align: center; font-variant-numeric: tabular-nums; }
+.report-table .rate-cell { min-width: 136px; white-space: nowrap; }
+.report-table .rate-cell .bar { display: inline-block; width: 96px; margin: 0 8px 0 0; vertical-align: middle; }
+.report-students .sec-head { margin-bottom: 8px; }
+
 /* ---------- responsivo e impressão ---------- */
-@media (max-width: 1000px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two-col { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two-col, .report-grid { grid-template-columns: 1fr; } }
 @media (max-width: 899px) { .topbar { padding-left: 62px; } .clock-date { display: none; } }
 @media (max-width: 520px) { .rc-side .tag { display: none; } .report-list .tag { display: none; } }
 @media print {

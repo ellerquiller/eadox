@@ -98,8 +98,10 @@ app_head($user, t('nav_requests'), 'requests', 'page-requests');
                         <textarea id="rr-<?= (int) $r['id'] ?>" name="motivo_rejeicao" rows="2" maxlength="500"
                                   placeholder="<?= h(t('rejection_reason_hint')) ?>"></textarea>
                     </div>
-                    <button class="btn" name="decision" value="accept"><?= th('accept') ?></button>
-                    <button class="btn btn-alt" name="decision" value="reject"><?= th('reject') ?></button>
+                    <div class="rq-buttons">
+                        <button class="btn" name="decision" value="accept"><?= th('accept') ?></button>
+                        <button class="btn btn-alt" name="decision" value="reject"><?= th('reject') ?></button>
+                    </div>
                 </form>
             <?php endif; ?>
 

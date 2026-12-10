@@ -339,12 +339,17 @@ function teacher_students(int $docenteId, string $sort = 'recommended', ?int $tu
                       JOIN horarios h ON h.id = ar.horario_id JOIN disciplinas d ON d.id = h.disciplina_id
                      WHERE d.docente_id = ? AND d.turma_id = a.turma_id) AS aulas,
                    (SELECT COUNT(*) FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
-                     WHERE f.aluno_id = a.id AND d.docente_id = ? AND f.tipo <> 'atraso') AS faltas
+                     WHERE f.aluno_id = a.id AND d.docente_id = ? AND f.tipo <> 'atraso') AS faltas,
+                   (SELECT COUNT(*) FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
+                     WHERE f.aluno_id = a.id AND d.docente_id = ? AND f.tipo = 'justificada') AS justificadas,
+                   (SELECT COUNT(*) FROM justificacoes j JOIN faltas f ON f.id = j.falta_id
+                      JOIN disciplinas d ON d.id = f.disciplina_id
+                     WHERE j.aluno_id = a.id AND d.docente_id = ? AND j.estado = 'pendente') AS pendentes
               FROM alunos a
               JOIN utilizadores u ON u.id = a.utilizador_id
               JOIN turmas t ON t.id = a.turma_id
              WHERE a.turma_id IN (SELECT turma_id FROM disciplinas WHERE docente_id = ?)";
-    $params = [$docenteId, $docenteId, $docenteId];
+    $params = [$docenteId, $docenteId, $docenteId, $docenteId, $docenteId];
     if ($turmaId) {
         $sql .= ' AND a.turma_id = ?';
         $params[] = $turmaId;
@@ -353,6 +358,8 @@ function teacher_students(int $docenteId, string $sort = 'recommended', ?int $tu
     foreach ($rows as &$r) {
         $r['aulas'] = (int) $r['aulas'];
         $r['faltas'] = (int) $r['faltas'];
+        $r['justificadas'] = (int) $r['justificadas'];
+        $r['pendentes'] = (int) $r['pendentes'];
         $r['rate'] = $r['aulas'] > 0 ? ratio($r['aulas'] - $r['faltas'], $r['aulas']) : null;
     }
     unset($r);
@@ -429,6 +436,73 @@ function teacher_activity(int $docenteId, int $limit = 5): array
     }
     usort($items, fn ($a, $b) => strcmp($b['ts'], $a['ts']));
     return array_slice($items, 0, $limit);
+}
+
+/** Resumo completo de uma turma para o relatório (totais, disciplinas e justificações). */
+function teacher_class_report(int $docenteId, int $classId): array
+{
+    $students = teacher_students($docenteId, 'name', $classId);
+    $total    = count($students);
+
+    $lessons = (int) db_val(
+        'SELECT COUNT(*) FROM aulas_registadas ar
+           JOIN horarios h ON h.id = ar.horario_id
+           JOIN disciplinas d ON d.id = h.disciplina_id
+          WHERE d.docente_id = ? AND d.turma_id = ?', [$docenteId, $classId], 0);
+    $absences = (int) db_val(
+        "SELECT COUNT(*) FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
+          WHERE d.docente_id = ? AND d.turma_id = ? AND f.tipo <> 'atraso'", [$docenteId, $classId], 0);
+    $justified = (int) db_val(
+        "SELECT COUNT(*) FROM faltas f JOIN disciplinas d ON d.id = f.disciplina_id
+          WHERE d.docente_id = ? AND d.turma_id = ? AND f.tipo = 'justificada'", [$docenteId, $classId], 0);
+
+    $just = ['pendente' => 0, 'aprovada' => 0, 'rejeitada' => 0];
+    foreach (db_all(
+        "SELECT j.estado, COUNT(*) AS total
+           FROM justificacoes j
+           JOIN faltas f ON f.id = j.falta_id
+           JOIN disciplinas d ON d.id = f.disciplina_id
+          WHERE d.docente_id = ? AND d.turma_id = ?
+          GROUP BY j.estado", [$docenteId, $classId]) as $r) {
+        if (isset($just[$r['estado']])) $just[$r['estado']] = (int) $r['total'];
+    }
+
+    $subjects = [];
+    foreach (db_all(
+        "SELECT d.id, d.nome,
+                (SELECT COUNT(*) FROM aulas_registadas ar JOIN horarios h ON h.id = ar.horario_id
+                  WHERE h.disciplina_id = d.id) AS aulas,
+                (SELECT COUNT(*) FROM faltas f WHERE f.disciplina_id = d.id AND f.tipo <> 'atraso') AS faltas
+           FROM disciplinas d
+          WHERE d.docente_id = ? AND d.turma_id = ?
+          ORDER BY d.nome", [$docenteId, $classId]) as $s) {
+        $s['aulas']  = (int) $s['aulas'];
+        $s['faltas'] = (int) $s['faltas'];
+        $slots = $s['aulas'] * $total;
+        $s['rate'] = $slots > 0 ? ratio($slots - $s['faltas'], $slots) : null;
+        $subjects[] = $s;
+    }
+
+    $risk = $watch = 0;
+    foreach ($students as $s) {
+        $st = att_state($s['rate']);
+        if ($st === 'risk') $risk++;
+        elseif ($st === 'watch') $watch++;
+    }
+
+    $slots = $lessons * $total;
+    return [
+        'students'  => $students,
+        'total'     => $total,
+        'lessons'   => $lessons,
+        'absences'  => $absences,
+        'justified' => $justified,
+        'rate'      => $slots > 0 ? ratio($slots - $absences, $slots) : null,
+        'just'      => $just,
+        'subjects'  => $subjects,
+        'risk'      => $risk,
+        'watch'     => $watch,
+    ];
 }
 
 /* ---------------------------------------------------------------
