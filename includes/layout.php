@@ -123,9 +123,7 @@ function public_head(string $title, string $page, bool $brand = false, string $b
 
         <div class="nav-right">
             <?php if ($brand): ?>
-                <a class="wordmark" href="<?= h(url('index.php')) ?>" aria-label="<?= th('nav_home') ?>">
-                    <img src="<?= h(asset('img/logo.svg')) ?>" alt="<?= h(SITE_NAME) ?>" width="1200" height="800">
-                </a>
+                <a class="wordmark" href="<?= h(url('index.php')) ?>" aria-label="<?= th('nav_home') ?>"><?= h(SITE_NAME) ?></a>
             <?php elseif ($user): ?>
                 <a class="nav-account" href="<?= h(url(home_for($user['perfil']))) ?>">
                     <span><?= th('nav_dashboard') ?></span>
@@ -229,9 +227,7 @@ function app_head(array $user, string $title, string $active, string $bodyClass 
 <a class="skip-link" href="#main"><?= th('skip_to_content') ?></a>
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-        <a class="brand" href="<?= h(url(home_for($user['perfil']))) ?>">
-            <img src="<?= h(asset('img/logo.svg')) ?>" alt="<?= h(SITE_NAME) ?>" width="1200" height="800">
-        </a>
+        <a class="brand" href="<?= h(url(home_for($user['perfil']))) ?>"><?= h(SITE_NAME) ?><span>.</span></a>
         <div class="role-card">
             <small><?= th($roleKey) ?></small>
             <strong><?= h($user['nome']) ?></strong>
