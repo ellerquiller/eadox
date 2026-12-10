@@ -6,7 +6,7 @@ A área de administração ainda é uma página provisória (`admin/index.php`).
 ## Instalar (XAMPP)
 1. Copiar a pasta `eadox` para `htdocs` e abrir `http://localhost/eadox/`.
 2. No phpMyAdmin criar a base de dados **eadox** (utf8mb4_unicode_ci) e importar
-   `BASE DE DADOS/eadox_v2.sql`.  ⚠ Apaga e recria todas as tabelas.
+   `BASE DE DADOS/antigos/eadox_v2.sql`.  ⚠ Apaga e recria todas as tabelas.
 3. Ligação em `config/db.php` (root, sem palavra-passe por omissão).
 4. Opcional: em `config/site.php` mudar `CONTACT_TO` e `TERM_START` (1.º dia de aulas).
 
@@ -52,7 +52,7 @@ Tabelas novas: `horarios`, `aulas_registadas`, `contactos`, `diretores`, `pedido
 Migrações desta versão (executar por esta ordem numa base existente):
 1. `BASE DE DADOS/justificacoes_edicao.sql` — coluna `motivo_rejeicao`.
 2. `BASE DE DADOS/mais_turmas.sql` — 3 turmas, 9 alunos, 2 docentes, 9 disciplinas e aulas/faltas de exemplo.
-Em alternativa, reimportar `BASE DE DADOS/eadox_v2.sql` (apaga e recria tudo).
+Em alternativa, reimportar `BASE DE DADOS/antigos/eadox_v2.sql` (apaga e recria tudo).
 
 ## Segurança
 Prepared statements, tokens CSRF em todos os formulários, palavras-passe com `password_hash`, sessão regenerada no login,
