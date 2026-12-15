@@ -61,7 +61,7 @@ $home   = $isHome ? '' : 'index.php';
         </nav>
 
         <?php if ($navRight === 'brand'): ?>
-            <a class="nav-brand" href="index.php">EADOX</a>
+            <a class="nav-brand" href="index.php"><img src="assets/img/logo.svg" alt="EADOX" width="120" height="80"></a>
         <?php else: ?>
             <a class="nav-account" href="<?= $accountUrl ?>"
                aria-label="<?= $loggedIn ? t_h('nav.go_profile') : t_h('nav.go_login') ?>">

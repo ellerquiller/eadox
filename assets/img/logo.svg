@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="EADOX">
+  <defs>
+    <linearGradient id="logoBg" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0A3A7E" />
+      <stop offset="100%" stop-color="#1E5AA8" />
+    </linearGradient>
+    <mask id="logoCutout">
+      <rect width="512" height="512" fill="white" />
+      <circle cx="184" cy="248" r="11" fill="black" />
+      <path d="M 244 415 
+               L 244 366 
+               L 216 366 
+               C 198 366, 192 356, 192 338 
+               L 192 318 
+               L 164 318 
+               L 204 226 
+               C 210 172, 246 144, 294 144 
+               C 348 144, 384 182, 384 240 
+               C 384 282, 366 312, 344 328 
+               L 344 415 Z" fill="black" />
+    </mask>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#logoBg)" />
+
+  <g transform="translate(400 50) scale(0.78)">
+    <g mask="url(#logoCutout)">
+      <path fill="#FFFFFF" d="
+        M 256 96
+        L 398 122
+        L 334 140
+        L 334 166
+        C 305 148, 255 148, 222 175
+        L 222 415
+        L 196 415
+        L 196 368
+        L 168 368
+        C 148 368, 142 356, 142 338
+        L 142 318
+        L 114 318
+        L 154 226
+        C 158 196, 168 172, 184 156
+        L 184 138
+        L 114 122
+        Z" />
+    </g>
+
+    <line x1="158" y1="131" x2="158" y2="164" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+    <rect x="154" y="164" width="8" height="22" rx="4" fill="none" stroke="#FFFFFF" stroke-width="3" />
+
+    <path fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linejoin="round" d="
+      M 250 412
+      L 250 364
+      L 222 364
+      C 206 364, 200 354, 200 338
+      L 200 315
+      L 174 315
+      L 210 228
+      C 216 178, 250 152, 294 152
+      C 344 152, 376 188, 376 240
+      C 376 280, 358 308, 338 324
+      L 338 412
+      Z" />
+
+    <circle cx="224" cy="248" r="10.5" fill="#FFFFFF" />
+
+    <path fill="#FFFFFF" d="
+      M 272 246
+      C 254 246, 242 234, 244 218
+      C 242 204, 252 190, 266 188
+      C 272 178, 286 174, 298 180
+      C 310 174, 326 178, 332 190
+      C 346 194, 354 208, 350 222
+      C 354 236, 344 252, 330 256
+      C 326 266, 322 276, 320 288
+      L 304 288
+      C 304 274, 304 262, 298 254
+      C 290 256, 280 252, 272 246
+      Z" />
+  </g>
+
+  <text x="600" y="648" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+        font-size="185" font-weight="700" letter-spacing="8" fill="#FFFFFF">EADOX</text>
+  <text x="600" y="712" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+        font-size="20" font-weight="400" letter-spacing="6" fill="#FFFFFF">ALL OF YOUR ABSENCES ORGANIZED IN ONE PLACE.</text>
+</svg>
