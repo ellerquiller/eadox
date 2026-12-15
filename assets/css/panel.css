@@ -1,5 +1,5 @@
 /* EADOX – aspeto em cartões dos painéis (mantém as cores do tema: azul-marinho + azul) */
-:root { --bg: #f4f7fc; --card-line: #e3e9f3; --ok: #1f9d57; --ok-bg: #e4f6ec; --warn: #b7791f; --warn-bg: #fdf1d8; --bad: #d12f2f; --bad-bg: #fde6e6; --soft: #eaf0fe; }
+:root { --bg: #f4f7fc; --card-line: #cfdbee; --ok: #1f9d57; --ok-bg: #e4f6ec; --warn: #b7791f; --warn-bg: #fdf1d8; --bad: #d12f2f; --bad-bg: #fde6e6; --soft: #eaf0fe; }
 body.app { background: var(--bg); }
 .page { padding: 4px var(--pad) 56px; max-width: 1240px; }
 .page > h1:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -17,8 +17,8 @@ body.app { background: var(--bg); }
 .role-card strong { font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
 .side-nav { margin-top: 0; flex: 1; }
 .side-nav ul { display: grid; gap: 3px; }
-.side-nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; font-size: .95rem; text-decoration: none !important; opacity: .9; }
-.side-nav a:hover { background: rgba(255,255,255,.1); opacity: 1; }
+.side-nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); font-size: .95rem; text-decoration: none !important; opacity: .95; }
+.side-nav a:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.45); opacity: 1; }
 .side-nav a.is-active { background: #fff; color: var(--navy); font-weight: 700; opacity: 1; }
 .sidebar .lang-switch { padding: 12px 10px 10px; }
 .side-user { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.1); border-radius: 12px; padding: 8px 10px; }
@@ -37,17 +37,19 @@ body.app { background: var(--bg); }
 .notif-panel { left: auto; right: 0; border: 1px solid var(--card-line); border-radius: 14px; overflow: hidden; }
 
 /* ---------- cartões ---------- */
-.card { background: #fff; border: 1px solid var(--card-line); border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(0,35,90,.04); min-width: 0; }
+.card { background: #fff; border: 1px solid var(--card-line); border-radius: 16px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,53,122,.06); min-width: 0; }
 .card-title, .sec-head h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; }
 .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
 .sec-head h2 { margin: 0; }
-.sec-head a { color: var(--navy); font-weight: 600; font-size: .88rem; text-decoration: none; }
+.sec-head a { color: var(--navy); font-weight: 600; font-size: .88rem; text-decoration: none; padding: 5px 12px; border: 1px solid var(--card-line); border-radius: 99px; background: #fff; }
+.sec-head a:hover { border-color: var(--blue); }
 .two-col { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 22px; align-items: start; }
 .two-col > aside { display: grid; gap: 16px; }
 
 .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
-.kpi-card { display: grid; gap: 2px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
-a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,53,122,.1); }
+.kpi-card { display: grid; gap: 2px; text-decoration: none; transition: transform .15s, box-shadow .15s, border-color .15s; }
+a.kpi-card { border-width: 1.5px; border-color: #bccde8; background: linear-gradient(180deg, #fff, #f8fbff); box-shadow: 0 3px 10px rgba(0,53,122,.08); }
+a.kpi-card:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 8px 20px rgba(0,53,122,.16); }
 .kpi-ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 8px; }
 .tone-blue { background: var(--soft); color: var(--blue); }
 .tone-navy { background: #dfe8f7; color: var(--navy); }
@@ -61,7 +63,8 @@ a.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,53
 /* ---------- linhas e barras ---------- */
 .row-cards { display: grid; gap: 12px; }
 .row-card { display: flex; align-items: center; gap: 14px; text-decoration: none; padding: 14px 16px; transition: box-shadow .15s; }
-.row-card:hover { box-shadow: 0 6px 16px rgba(0,53,122,.1); }
+a.row-card { border-width: 1.5px; border-color: #c6d5eb; box-shadow: 0 2px 8px rgba(0,53,122,.07); transition: box-shadow .15s, border-color .15s; }
+a.row-card:hover { border-color: var(--blue); box-shadow: 0 8px 20px rgba(0,53,122,.14); }
 .avatar-sq { width: 44px; height: 44px; border-radius: 12px; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .85rem; flex: none; }
 .avatar-sq.sm { width: 36px; height: 36px; font-size: .75rem; background: var(--blue); }
 .rc-main { display: grid; gap: 3px; flex: 1; min-width: 0; }

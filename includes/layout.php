@@ -58,8 +58,9 @@ function avatar(?string $foto, string $class = 'avatar', string $alt = ''): stri
          . '<path d="M17 100c2-19 15-30 33-30s31 11 33 30z" fill="#f1f1f1"/></svg>';
 }
 
-function html_head(string $title, string $css, string $bodyClass = '', string $description = ''): void
+function html_head(string $title, string|array $css, string $bodyClass = '', string $description = ''): void
 {
+    $cssFiles = is_array($css) ? $css : [$css];
     $desc = $description ?: t('meta_description');
     ?>
 <!DOCTYPE html>
@@ -76,7 +77,9 @@ function html_head(string $title, string $css, string $bodyClass = '', string $d
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= h(asset('css/base.css')) ?>">
-    <link rel="stylesheet" href="<?= h(asset('css/' . $css)) ?>">
+    <?php foreach ($cssFiles as $file): ?>
+    <link rel="stylesheet" href="<?= h(asset('css/' . $file)) ?>">
+    <?php endforeach; ?>
 </head>
 <body class="<?= h($bodyClass) ?>" data-csrf="<?= h(csrf_token()) ?>" data-base="<?= h(BASE) ?>">
 <?php
@@ -225,8 +228,7 @@ function app_head(array $user, string $title, string $active, string $bodyClass 
         'diretor' => 'role-director ',
         default   => '',
     };
-    html_head($title, 'app.css', 'app ' . $roleClass . $bodyClass);
-    echo '<link rel="stylesheet" href="' . h(asset('css/panel.css')) . '">';
+    html_head($title, ['app.css', 'panel.css'], 'app ' . $roleClass . $bodyClass);
     $notif = notifications_for((int) $user['id'], 10);
     $now = new DateTimeImmutable('now');
     $roleKey = 'role_' . $user['perfil'];
