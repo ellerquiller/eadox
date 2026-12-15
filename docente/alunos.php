@@ -92,6 +92,20 @@ $turma    = (int) input('turma', '0', 'get') ?: null;
 $students = $isDirector ? director_students($turma, $sort) : teacher_students($did, $sort, $turma);
 $classes  = $isDirector ? director_classes() : teacher_classes($did);
 
+// Pesquisa por nome, número ou turma
+$q = trim((string) input('q', '', 'get'));
+if ($q !== '') {
+    $needle = mb_strtolower($q);
+    $students = array_values(array_filter($students, function ($s) use ($needle) {
+        $name = mb_strtolower((string) ($s['nome'] ?? ''));
+        $turmaN = mb_strtolower((string) ($s['turma'] ?? ''));
+        $numero = mb_strtolower((string) ($s['numero_aluno'] ?? ''));
+        return str_contains($name, $needle)
+            || str_contains($turmaN, $needle)
+            || str_contains($numero, $needle);
+    }));
+}
+
 app_head($user, t('nav_students'), 'students', 'page-students');
 ?>
 <h1><?= th($isDirector ? 'all_students_title' : 'my_students') ?></h1>
@@ -174,6 +188,14 @@ app_head($user, t('nav_students'), 'students', 'page-students');
     </select>
     <?= icon('filter', 20) ?>
     <noscript><button class="btn btn-small" type="submit"><?= th('apply') ?></button></noscript>
+</form>
+
+<form class="search-bar block-gap-sm" method="get" action="<?= h(url('docente/alunos.php')) ?>">
+    <?php if ($turma): ?><input type="hidden" name="turma" value="<?= (int) $turma ?>"><?php endif; ?>
+    <input type="hidden" name="sort" value="<?= h($sort) ?>">
+    <div class="field"><input type="search" name="q" value="<?= h($q) ?>" placeholder="<?= h(t('search_placeholder_students')) ?>"></div>
+    <button class="btn btn-small" type="submit"><?= th('search') ?></button>
+    <?php if ($q !== ''): ?><a class="btn btn-small btn-ghost" href="<?= h(url('docente/alunos.php' . ($turma ? '?turma=' . (int) $turma : ''))) ?>"><?= th('filter_all') ?></a><?php endif; ?>
 </form>
 
 <?php if (!$students): ?><p class="muted"><?= th('no_students') ?></p><?php endif; ?>

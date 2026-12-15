@@ -7,7 +7,7 @@ director_ctx($user);
 
 $errors = [];
 $old = ['nome' => '', 'email' => '', 'numero' => '', 'especialidade' => ''];
-$editId = (int) input('id', '0', 'get');
+$editId    = (int) input('id', '0', 'get');
 
 if (is_post()) {
     if (!csrf_ok()) {
@@ -105,9 +105,9 @@ if (is_post()) {
     redirect('docente/equipa.php');
 }
 
-$teachers = director_teachers();
-$team     = director_team();
-$editing  = $editId ? director_account($editId) : null;
+$teachers     = director_teachers();
+$team         = director_team();
+$editing      = $editId ? director_account($editId) : null;
 if ($editId && !$editing) {
     flash('error', t('err_not_found'));
     redirect('docente/equipa.php');
@@ -197,7 +197,6 @@ app_head($user, t('nav_team'), 'teachers', 'page-teachers');
 
 <section class="block-gap" aria-labelledby="team-title">
     <div class="sec-head"><h2 id="team-title"><?= th('director_team_title') ?></h2></div>
-    <p class="muted"><?= th('director_team_hint') ?></p>
 
     <?php if ($editing): ?>
     <section class="card block-gap-sm" aria-labelledby="edit-director-title">
@@ -277,4 +276,6 @@ app_head($user, t('nav_team'), 'teachers', 'page-teachers');
         <?php endforeach; ?>
     </ul>
 </section>
-<?php app_foot();
+
+
+<?php app_foot(); ?>

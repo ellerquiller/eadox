@@ -38,10 +38,11 @@ if ($isDirector && is_post()) {
     $action = input('action');
 
     if ($action === 'update') {
-        $nome    = trim(preg_replace('/\s+/', ' ', input('nome')));
-        $email   = strtolower(input('email'));
-        $numero  = input('numero_aluno');
-        $turmaId = (int) input('turma_id') ?: null;
+        $nome     = trim(preg_replace('/\s+/', ' ', input('nome')));
+        $email    = strtolower(input('email'));
+        $numero   = input('numero_aluno');
+        $turmaId  = (int) input('turma_id') ?: null;
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 
         $err = null;
         if ($nome === '' || mb_strlen($nome) > 150) {
@@ -52,12 +53,16 @@ if ($isDirector && is_post()) {
             $err = 'err_student_number';
         } elseif ($turmaId !== null && !director_class($turmaId)) {
             $err = 'err_class';
+        } elseif ($password !== '' && mb_strlen($password) < PASSWORD_MIN) {
+            $err = 'err_password_short';
+        } elseif (strlen($password) > 72) {
+            $err = 'err_password_long';
         } else {
-            $err = director_update_student($id, $nome, $email, $numero, $turmaId);
+            $err = director_update_student($id, $nome, $email, $numero, $turmaId, $password);
         }
 
         if ($err) {
-            flash('error', t($err));
+            flash('error', $err === 'err_password_short' ? t($err, PASSWORD_MIN) : t($err));
         } else {
             flash('success', t('flash_account_updated'));
         }
@@ -165,6 +170,12 @@ app_head($user, t('nav_students'), 'students', 'page-student-detail');
                         <option value="<?= (int) $c['id'] ?>"<?= $c['id'] === $stu['turma_id'] ? ' selected' : '' ?>><?= h($c['nome']) ?></option>
                     <?php endforeach; ?>
                 </select>
+            </div>
+
+            <div class="field">
+                <label for="s-pass"><?= th('new_password_optional') ?></label>
+                <input id="s-pass" name="password" type="password" autocomplete="new-password" minlength="<?= PASSWORD_MIN ?>"
+                       placeholder="<?= h(t('password_placeholder', PASSWORD_MIN)) ?>">
             </div>
 
             <div class="field field-full">

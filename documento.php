@@ -21,7 +21,7 @@ $j = $id ? db_row(
       WHERE j.id = ?', [$id]) : null;
 
 $allowed = $j && (
-    in_array($user['perfil'], ['administrador', 'funcionario', 'diretor'], true)
+    in_array($user['perfil'], ['administrador', 'diretor'], true)
     || (int) $j['aluno_user'] === (int) $user['id']
     || (int) $j['docente_user'] === (int) $user['id']
 );

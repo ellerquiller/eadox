@@ -132,6 +132,10 @@ function public_head(string $title, string $page, bool $brand = false, string $b
                     <span><?= th('nav_dashboard') ?></span>
                     <?= avatar($user['foto'], 'avatar avatar-sm', $user['nome']) ?>
                 </a>
+                <form class="logout-form" method="post" action="<?= h(url('logout.php')) ?>" style="display:inline;">
+                    <?= csrf_field() ?>
+                    <button class="btn btn-small" type="submit">Logout</button>
+                </form>
             <?php else: ?>
                 <a class="nav-account" href="<?= h(url('login.php')) ?>">
                     <span><?= th('nav_login') ?></span>
@@ -176,6 +180,7 @@ function app_nav(string $perfil): array
                 ['classes',    'docente/turmas.php',     t('nav_all_classes')],
                 ['students',   'docente/alunos.php',     t('nav_students')],
                 ['teachers',   'docente/equipa.php',     t('nav_team')],
+                ['schedule',   'docente/horarios.php',   t('nav_all_schedules')],
                 ['requests',   'docente/pedidos.php',    t('nav_requests')],
                 ['attendance', 'docente/presencas.php',  t('nav_attendance')],
                 ['reports',    'docente/relatorios.php', t('nav_reports')],
@@ -185,6 +190,7 @@ function app_nav(string $perfil): array
         return [
             ['home',       'docente/index.php',      t('nav_home')],
             ['classes',    'docente/turmas.php',     t('nav_classes')],
+            ['schedule',   'docente/horario.php',    t('nav_schedule')],
             ['attendance', 'docente/presencas.php',  t('nav_attendance')],
             ['requests',   'docente/pedidos.php',    t('nav_requests')],
             ['students',   'docente/alunos.php',     t('nav_students')],
@@ -200,13 +206,6 @@ function app_nav(string $perfil): array
             ['justifications', 'aluno/justificacoes.php',  t('nav_justifications')],
             ['attendance',     'aluno/presencas.php',      t('nav_attendance')],
             ['profile',        'aluno/perfil.php',         t('nav_profile')],
-        ];
-    }
-    if ($perfil === 'funcionario') {
-        // A secretaria só gere alunos: sem docentes, direção ou área letiva.
-        return [
-            ['home',     'secretaria/index.php',  t('nav_home')],
-            ['students', 'secretaria/alunos.php', t('nav_students')],
         ];
     }
     return [['home', 'admin/index.php', t('nav_home')]];

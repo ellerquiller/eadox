@@ -2,6 +2,7 @@
 :root { --bg: #f4f7fc; --card-line: #cfdbee; --ok: #1f9d57; --ok-bg: #e4f6ec; --warn: #b7791f; --warn-bg: #fdf1d8; --bad: #d12f2f; --bad-bg: #fde6e6; --soft: #eaf0fe; }
 body.app { background: var(--bg); }
 .page { padding: 4px var(--pad) 56px; max-width: 1240px; }
+body.page-profile .page { max-width: none; }
 .page > h1:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .page > h1 + .subtitle { margin: 0 0 22px; }
 .subtitle { color: var(--muted); }

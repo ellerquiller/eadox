@@ -46,7 +46,7 @@ CREATE TABLE utilizadores (
     created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_utilizadores PRIMARY KEY (id),
     CONSTRAINT uq_utilizadores_email UNIQUE (email),
-    CONSTRAINT ck_utilizadores_perfil CHECK (perfil IN ('administrador', 'diretor', 'docente', 'aluno', 'funcionario')),
+    CONSTRAINT ck_utilizadores_perfil CHECK (perfil IN ('administrador', 'diretor', 'docente', 'aluno')),
     CONSTRAINT ck_utilizadores_estado CHECK (estado IN ('ativo', 'inativo', 'bloqueado'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -319,8 +319,7 @@ INSERT INTO `utilizadores` (`id`, `nome`, `email`, `password_hash`, `perfil`, `e
 (19, 'Bruno Azevedo', 'bruno.azevedo@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo', NULL, '2026-12-10 09:46:28'),
 (20, 'Clara Moreira', 'clara.moreira@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo', NULL, '2026-12-10 09:46:28'),
 (21, 'Daniel Rocha', 'daniel.rocha@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo', NULL, '2026-12-10 09:46:28'),
-(22, 'Ema Farias', 'ema.farias@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo', NULL, '2026-12-10 09:46:28'),
-(23, 'Secretaria', 'secretaria@escola.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'funcionario', 'ativo', NULL, '2026-12-10 09:46:28');
+(22, 'Ema Farias', 'ema.farias@aluno.pt', '$2y$10$mFUHvW774UnCm/Xcc9KALOZvdRD1wGXtMGfvPViYmWtdcZHGX5x/C', 'aluno', 'ativo', NULL, '2026-12-10 09:46:28');
 
 INSERT INTO `docentes` (`id`, `utilizador_id`, `numero_mecanografico`, `especialidade`, `ativo`) VALUES
 (1, 2, 'D001', 'Matemática', 1),

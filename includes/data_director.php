@@ -366,6 +366,48 @@ function director_create_teacher(string $nome, string $email, string $password, 
 }
 
 /** Cria um aluno (só a direção pode fazê-lo). Devolve null ou a chave de erro. */
+/** Um docente ativo (ou null). */
+function director_teacher(int $docenteId): ?array
+{
+    $row = db_row(
+        'SELECT dc.id, dc.utilizador_id, dc.numero_mecanografico, dc.especialidade,
+                u.nome, u.email, u.foto,
+                EXISTS (SELECT 1 FROM diretores dr
+                         WHERE dr.utilizador_id = dc.utilizador_id AND dr.ativo = 1) AS is_diretor
+           FROM docentes dc
+           JOIN utilizadores u ON u.id = dc.utilizador_id
+          WHERE dc.id = ? AND dc.ativo = 1 LIMIT 1',
+        [$docenteId]
+    );
+    return $row ?: null;
+}
+
+/** Atualiza os dados de um docente (palavra-passe vazia = manter). Devolve null ou a chave de erro. */
+function director_update_teacher(int $docenteId, string $nome, string $email, string $numero, ?string $especialidade, string $password = ''): ?string
+{
+    $row = director_teacher($docenteId);
+    if (!$row) return 'err_not_found';
+    $uid = (int) $row['utilizador_id'];
+
+    if (db_val('SELECT 1 FROM utilizadores WHERE email = ? AND id <> ? LIMIT 1', [$email, $uid])) {
+        return 'err_email_taken';
+    }
+    if (db_val('SELECT 1 FROM docentes WHERE numero_mecanografico = ? AND id <> ? LIMIT 1', [$numero, $docenteId])) {
+        return 'err_teacher_number_taken';
+    }
+
+    db_transaction(function () use ($docenteId, $uid, $nome, $email, $numero, $especialidade, $password) {
+        db_run('UPDATE utilizadores SET nome = ?, email = ? WHERE id = ?', [$nome, $email, $uid]);
+        if ($password !== '') {
+            db_run('UPDATE utilizadores SET password_hash = ? WHERE id = ?',
+                   [password_hash($password, PASSWORD_DEFAULT), $uid]);
+        }
+        db_run('UPDATE docentes SET numero_mecanografico = ?, especialidade = ? WHERE id = ?',
+               [$numero, $especialidade, $docenteId]);
+    });
+    return null;
+}
+
 function director_create_student(string $nome, string $email, string $password, string $numero, ?int $turmaId): ?string
 {
     if (db_val('SELECT 1 FROM utilizadores WHERE email = ? LIMIT 1', [$email])) return 'err_email_taken';
@@ -381,8 +423,8 @@ function director_create_student(string $nome, string $email, string $password, 
     return null;
 }
 
-/** Atualiza a conta de um aluno. Devolve null ou a chave de erro. */
-function director_update_student(int $alunoId, string $nome, string $email, string $numero, ?int $turmaId): ?string
+/** Atualiza a conta de um aluno (palavra-passe vazia = manter). Devolve null ou a chave de erro. */
+function director_update_student(int $alunoId, string $nome, string $email, string $numero, ?int $turmaId, string $password = ''): ?string
 {
     $row = db_row('SELECT utilizador_id FROM alunos WHERE id = ? LIMIT 1', [$alunoId]);
     if (!$row) return 'err_not_found';
@@ -395,8 +437,12 @@ function director_update_student(int $alunoId, string $nome, string $email, stri
         return 'err_student_number_taken';
     }
 
-    db_transaction(function () use ($alunoId, $uid, $nome, $email, $numero, $turmaId) {
+    db_transaction(function () use ($alunoId, $uid, $nome, $email, $numero, $turmaId, $password) {
         db_run('UPDATE utilizadores SET nome = ?, email = ? WHERE id = ?', [$nome, $email, $uid]);
+        if ($password !== '') {
+            db_run('UPDATE utilizadores SET password_hash = ? WHERE id = ?',
+                   [password_hash($password, PASSWORD_DEFAULT), $uid]);
+        }
         db_run('UPDATE alunos SET numero_aluno = ?, turma_id = ? WHERE id = ?', [$numero, $turmaId, $alunoId]);
     });
     return null;
