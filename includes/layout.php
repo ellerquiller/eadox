@@ -199,6 +199,13 @@ function app_nav(string $perfil): array
             ['profile',        'aluno/perfil.php',         t('nav_profile')],
         ];
     }
+    if ($perfil === 'funcionario') {
+        // A secretaria só gere alunos: sem docentes, direção ou área letiva.
+        return [
+            ['home',     'secretaria/index.php',  t('nav_home')],
+            ['students', 'secretaria/alunos.php', t('nav_students')],
+        ];
+    }
     return [['home', 'admin/index.php', t('nav_home')]];
 }
 

@@ -365,6 +365,22 @@ function director_create_teacher(string $nome, string $email, string $password, 
     return null;
 }
 
+/** Cria um aluno (só a direção pode fazê-lo). Devolve null ou a chave de erro. */
+function director_create_student(string $nome, string $email, string $password, string $numero, ?int $turmaId): ?string
+{
+    if (db_val('SELECT 1 FROM utilizadores WHERE email = ? LIMIT 1', [$email])) return 'err_email_taken';
+    if (db_val('SELECT 1 FROM alunos WHERE numero_aluno = ? LIMIT 1', [$numero])) return 'err_student_number_taken';
+
+    db_transaction(function () use ($nome, $email, $password, $numero, $turmaId) {
+        db_run("INSERT INTO utilizadores (nome, email, password_hash, perfil, estado) VALUES (?, ?, ?, 'aluno', 'ativo')",
+               [$nome, $email, password_hash($password, PASSWORD_DEFAULT)]);
+        $uid = db_last_id();
+        db_run('INSERT INTO alunos (utilizador_id, numero_aluno, turma_id) VALUES (?, ?, ?)',
+               [$uid, $numero, $turmaId]);
+    });
+    return null;
+}
+
 /** Atualiza a conta de um aluno. Devolve null ou a chave de erro. */
 function director_update_student(int $alunoId, string $nome, string $email, string $numero, ?int $turmaId): ?string
 {

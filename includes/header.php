@@ -102,7 +102,6 @@ $home   = $isHome ? '' : 'index.php';
             <li><a href="logout.php"><?= t_h('drawer.logout') ?></a></li>
         <?php else: ?>
             <li><a href="login.php"><?= t_h('nav.go_login') ?></a></li>
-            <li><a href="register.php"><?= t_h('drawer.register') ?></a></li>
         <?php endif; ?>
     </ul>
 </aside>
