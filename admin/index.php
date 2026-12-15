@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
-$user = require_role('administrador');
+$user = require_role('administrador', 'funcionario');
 $unread = (int) db_val('SELECT COUNT(*) FROM contactos WHERE lido = 0', [], 0);
 app_head($user, t('nav_home'), 'home', 'page-admin');
 ?>

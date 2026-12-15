@@ -1,6 +1,6 @@
 # EADOX
 
-Gestão de faltas escolares (PHP + MySQL/MariaDB). Aluno, docente, login, página inicial e planos, em **PT | ENG**.
+Gestão de faltas escolares (PHP + MySQL/MariaDB). Aluno, docente, login/registo, página inicial e planos, em **PT | ENG**.
 A área de administração ainda é uma página provisória (`admin/index.php`).
 
 ## Instalar (XAMPP)
@@ -17,17 +17,15 @@ A área de administração ainda é uma página provisória (`admin/index.php`).
 | Docente | rui.costa@escola.pt · marta.silva@escola.pt · carlos.mendes@escola.pt · helena.duarte@escola.pt · pedro.nunes@escola.pt |
 | Direção | jane.patterson@escola.pt (também é docente: TIC no 10.º B) |
 | Admin | admin@escola.pt |
-| Secretaria | (perfil `funcionario`; não há conta de demonstração) |
 
 Turmas de demonstração: 10.º A e 11.º B (Informática), 10.º B (Ciências e Tecnologias),
 11.º A (Gestão e Economia) e 12.º A (Artes Visuais) — cada disciplina tem um docente.
 
 ## Estrutura
 ```
-index.php  planos.php  login.php  logout.php  dashboard.php  documento.php
+index.php  planos.php  login.php  register.php  logout.php  dashboard.php  documento.php
 aluno/     index, disciplinas, horario, justificacoes, presencas, perfil
 docente/   index, turmas, turma (detalhe), presencas, pedidos, alunos, aluno (detalhe), equipa, relatorios, perfil
-secretaria/ index, alunos (lista e novo aluno) — só perfil funcionario
 admin/     index (provisório)          api/notificacoes.php
 includes/  bootstrap, auth, layout, lang (+ lang/pt.php, lang/en.php), data_*.php, uploads, timetable
 assets/    css (base, public, app) · js/main.js · img
@@ -41,8 +39,8 @@ uploads/   documentos das justificações (protegidos) e fotografias de perfil
 - **Justificações**: aluno justifica (texto + **PDF obrigatório**) → docente aceita/rejeita, indicando o **motivo da rejeição** → o aluno é notificado e vê a razão. Docentes e direção podem **editar** o texto e substituir o PDF; uma rejeitada pode ser justificada de novo.
 - **Avisos de faltas**: na ficha/lista de alunos, a direção envia com um botão uma mensagem pré-definida — 3 faltas: «Não se esqueça de justificar as faltas.», mais de 5: «Atenção, as faltas!», mais de 10: «Entre em contacto com seu diretor turma.».
 - **Atividade recente**: cada item do painel é clicável e abre os detalhes (aula registada, pedido de justificação, turma).
-- **Contas de alunos**: não há registo público (a área de login só tem o formulário de entrada). A **direção** cria as contas de aluno na área Alunos (`docente/alunos.php`). A **secretaria** (perfil `funcionario`) tem uma área própria (`secretaria/`), só com a lista de alunos e o formulário «Novo aluno», sem acesso a docentes nem à direção.
-- **Equipa**: só a **direção** cria contas de docente e gere as contas de direção (`docente/equipa.php`), e cria, edita ou apaga contas de alunos (`docente/alunos.php`, `docente/aluno.php`). Não pode apagar a própria conta nem a última conta de direção.
+- **Registo de alunos**: o aluno escolhe uma das turmas (5 na demonstração) e o pedido fica pendente em `pedidos_registo`. A conta só é criada quando um **docente dessa turma** aceita o pedido; até lá não consegue entrar (o login explica que aguarda aprovação).
+- **Equipa**: só a **direção** cria contas de docente e gere as contas de direção (`docente/equipa.php`). A direção pode ainda editar/apagar contas de alunos e de diretores (nunca a própria, nem a última conta de direção).
 - **Contactos**: o formulário da página inicial guarda em `contactos` (o `mail()` do XAMPP raramente envia).
 
 ## Novidades na base de dados
@@ -59,5 +57,5 @@ Em alternativa, reimportar `BASE DE DADOS/antigos/eadox_v2.sql` (apaga e recria 
 ## Segurança
 Prepared statements, tokens CSRF em todos os formulários, palavras-passe com `password_hash`, sessão regenerada no login,
 limite de tentativas (5 falhas → 60 s), uploads validados pelo tipo real do ficheiro (as justificações exigem PDF) e abertos só por `documento.php` (com permissões).
-As contas são criadas pela direção (alunos, docentes e direção) e pela secretaria (alunos).
+Contas só são criadas por um docente (alunos) ou pela direção (docentes).
 `uploads/.htaccess` precisa de `AllowOverride All` (por omissão no XAMPP).

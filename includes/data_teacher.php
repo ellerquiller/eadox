@@ -504,3 +504,55 @@ function teacher_class_report(int $docenteId, int $classId): array
         'watch'     => $watch,
     ];
 }
+
+/* ---------------------------------------------------------------
+   Aprovação de novos alunos (pedidos de registo)
+   --------------------------------------------------------------- */
+
+/** Pedidos de registo de alunos para as turmas do docente. */
+function teacher_registration_requests(int $docenteId): array
+{
+    return db_all(
+        "SELECT p.id, p.nome, p.email, p.created_at, t.id AS turma_id, t.nome AS turma
+           FROM pedidos_registo p
+           JOIN turmas t ON t.id = p.turma_id
+          WHERE p.turma_id IN (SELECT turma_id FROM disciplinas WHERE docente_id = ?)
+          ORDER BY p.created_at, p.id",
+        [$docenteId]
+    );
+}
+
+/**
+ * Aceita ou recusa um pedido de registo de um aluno de uma turma do docente.
+ * Ao aceitar, a conta só nesse momento é criada em `utilizadores`/`alunos`.
+ */
+function decide_registration(int $docenteId, int $requestId, bool $approve): bool
+{
+    $p = db_row(
+        'SELECT p.id, p.nome, p.email, p.password_hash, p.turma_id
+           FROM pedidos_registo p
+          WHERE p.id = ? AND p.turma_id IN (SELECT turma_id FROM disciplinas WHERE docente_id = ?)',
+        [$requestId, $docenteId]
+    );
+    if (!$p) {
+        return false;
+    }
+    if (!$approve) {
+        db_run('DELETE FROM pedidos_registo WHERE id = ?', [$p['id']]);
+        return true;
+    }
+    if (db_val('SELECT 1 FROM utilizadores WHERE email = ? LIMIT 1', [$p['email']])) {
+        return false;                                        // o email entretanto já foi usado
+    }
+
+    db_transaction(function () use ($p) {
+        db_run("INSERT INTO utilizadores (nome, email, password_hash, perfil, estado) VALUES (?, ?, ?, 'aluno', 'ativo')",
+               [$p['nome'], $p['email'], $p['password_hash']]);
+        $uid = db_last_id();
+        db_run('INSERT INTO alunos (utilizador_id, numero_aluno, turma_id) VALUES (?, ?, ?)',
+               [$uid, 'A' . date('Y') . str_pad((string) $uid, 4, '0', STR_PAD_LEFT), $p['turma_id']]);
+        db_run('DELETE FROM pedidos_registo WHERE id = ?', [$p['id']]);
+        notify($uid, null, 'registo_aprovado', 'A tua conta foi aprovada. Já podes entrar.');
+    });
+    return true;
+}
